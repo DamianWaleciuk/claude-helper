@@ -1,6 +1,7 @@
 import type { EngineInterface } from 'claude-code'
 
 import { wordsIn } from './i18n'
+import type { Settings } from './settings/settings'
 import { syncSettings } from './settings/state'
 
 /** The panes of the plugin, each drawn by its feature. */
@@ -48,4 +49,17 @@ export async function openTabs($: EngineInterface): Promise<void> {
   await $.ui.close({ id: PANES.settings })
   await openPane($, 'stats', false)
   await openPane($, 'settings', false)
+}
+
+/** Opens a pane the person pressed for, or closes it where it is the one in front. */
+export async function togglePane($: EngineInterface, name: PaneName): Promise<void> {
+  const open = (await $.ui.panes()).find(pane => pane.id === PANES[name])
+  if (open?.isShown) await $.ui.close({ id: PANES[name] })
+  else await openPane($, name, true)
+}
+
+/** Where the limits stand in VS Code: as a tab, or only in the band above the prompt, which draws itself. */
+export async function placeLimits($: EngineInterface, place: Settings['place']): Promise<void> {
+  if (place === 'tab') await openPane($, 'limits', false)
+  else if ((await $.ui.panes()).some(pane => pane.id === PANES.limits)) await $.ui.close({ id: PANES.limits })
 }

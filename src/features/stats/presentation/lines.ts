@@ -1,5 +1,5 @@
 import type { Words } from '../../../shared/i18n'
-import { shortTokens } from '../../../shared/i18n/tokens'
+import { shareOfTokens, shortTokens } from '../../../shared/i18n/tokens'
 import { countdown } from '../../../shared/time'
 import type { Context, Pace } from '../../usage/api'
 
@@ -7,11 +7,11 @@ import type { Context, Pace } from '../../usage/api'
 export const amountLine = ({ tokens, window }: Context): string =>
   `${tokens === null ? '–' : shortTokens(tokens)} / ${shortTokens(window)}`
 
-/** `Auto-compact at 167k (122k left)` */
-export const compactLine = ({ tokens, compactAt }: Context, words: Words): string => {
+/** `Auto-compact at 84% · 167k (122k left)` */
+export const compactLine = ({ tokens, window, compactAt }: Context, words: Words): string => {
   if (compactAt === null) return words.autoCompactOff
   const left = tokens === null ? '' : ` (${shortTokens(Math.max(0, compactAt - tokens))} ${words.left})`
-  return `${words.autoCompactAt} ${shortTokens(compactAt)}${left}`
+  return `${words.autoCompactAt} ${shareOfTokens(compactAt, window)}${left}`
 }
 
 export const paceLine = (pace: Pace, now: number, words: Words): string => {

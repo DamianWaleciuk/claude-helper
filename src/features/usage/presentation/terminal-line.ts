@@ -1,4 +1,5 @@
 import { textWidth } from '../../../shared/text-width'
+import { toneAt } from '../../../shared/theme/colors'
 import { BAR_MIN } from '../constants'
 import { barRuns } from './bar'
 import type { Look } from './look'
@@ -13,14 +14,11 @@ const width = (text: string) => textWidth(text.replace(/\x1b\[[\d;]+m/g, ''))
 
 /** One row as full as `columns` let it be: the bars narrow first, then the labels, then the bars go. */
 export const terminalLine = (list: readonly Meter[], columns: number, look: Look): string => {
-  const value = ({ percent, level, marker }: Meter, cells: number) => {
+  const value = ({ percent, heat, marker }: Meter, cells: number) => {
     if (percent === null) return ''
-    if (cells === 0) return style(`${look.isRemaining ? Math.max(0, 100 - percent) : percent}%`, look.palette[level].ground)
-    return barRuns({ percent, level, marker, cells, ...look }, true)
-      .map(({ parts, paint }) => {
-        const text = parts.map(part => part.text || ' '.repeat(part.width)).join('')
-        return style(text, paint.ink, paint.ground)
-      })
+    if (cells === 0) return style(`${look.isRemaining ? Math.max(0, 100 - percent) : percent}%`, toneAt(look.palette, heat).used.ground)
+    return barRuns({ percent, heat, marker, cells, ...look })
+      .flatMap(({ parts, paint }) => parts.map(part => style(part.text, part.ink, paint.ground)))
       .join('')
   }
   const draw = (cells: number, isShort: boolean) =>

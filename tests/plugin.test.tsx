@@ -90,7 +90,7 @@ test('the panel: percentages, agents, and a countdown, on every surface', async 
   expect(opened).toEqual(['usage'])
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...pane('usage'), surface })
-    expect(await ui.find({ type: 'Text', text: /23/ })).toBeDefined()
+    expect(await drawn(ui)).toContain('23%')
     // Under the bars, smaller: in VS Code that is a picture.
     for (const text of ['2h 0m', '×1']) expect(await drawn(ui)).toContain(text)
     expect(await ui.find({ type: 'Text', text: /^Fable$/ })).toBeDefined()
@@ -158,7 +158,7 @@ test('the statistics: auto-compact, pace, tokens and cost', async ($, on) => {
     await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId, reason: 'answer', usage })
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...pane('stats'), surface })
-    for (const text of [/Auto-compact at 167k \(122k left\)/, /Session: runs out in 45m/, /lasts until the reset/, /^Plan: Max$/, /^6k$/, /^180k$/, /\$1\.23/])
+    for (const text of [/Auto-compact at 84% · 167k \(122k left\)/, /Session: runs out in 45m/, /lasts until the reset/, /^Plan: Max$/, /^6k$/, /^180k$/, /\$1\.23/])
       expect(await ui.find({ type: 'Text', text })).toBeDefined()
     await ui.unmount()
   }
@@ -173,8 +173,8 @@ test('a new session shows the limits another one stored', async ($, on) => {
   await ui.unmount()
 })
 
-test('in VS Code the panes are tabs, the limits in front', async ($, on) => {
-  const { clock, opened } = engine(on, {}, USAGE, ['vscode'])
+test('in VS Code the panes are tabs where that is chosen, the limits in front', async ($, on) => {
+  const { clock, opened } = engine(on, { settings: { place: 'tab' } }, USAGE, ['vscode'])
   on('session.attach', (_, e) => ({ clientId: e.clientId }) as never)
   await $.session.start({ cwd: '/', surface: null, isInteractive: true })
   await clock.settle()
@@ -193,7 +193,7 @@ test('the settings draw on every surface, narrow and wide', async ($, on) => {
       const { props, ...rest } = pane('settings')
       const ui = await $.ui.mount({ ...rest, props: { ...props, bodyColumns }, surface })
       for (const text of [/^General$/, /^What is shown$/, /^Look$/, /^Preview$/]) expect(await ui.find({ type: 'Text', text })).toBeDefined()
-      expect((await ui.find({ key: 'warnings-normal' }))?.text).toContain('● normal 70/90%')
+      expect((await ui.find({ key: 'warnings-normal' }))?.text).toContain('● normal 80/90%')
       await ui.unmount()
     }
   }
@@ -247,8 +247,10 @@ test('the settings change Claude Code itself, only on a press', async ($, on) =>
   expect(await ui.find({ key: 'claude-tips' })).toBeUndefined()
   expect(await ui.find({ key: 'claude-theme-dark' })).toBeUndefined()
 
-  await ui.press({ key: 'claude-window-150000' })
-  expect(ran.at(-1)).toBe('/autocompact 150000')
+  expect((await ui.find({ key: 'claude-window-140000' }))?.text).toContain('70% · 140k')
+  expect(await ui.find({ type: 'Text', text: /^Auto-compact at 84% · 167k$/ })).toBeDefined()
+  await ui.press({ key: 'claude-window-140000' })
+  expect(ran.at(-1)).toBe('/autocompact 140000')
   await ui.press({ key: 'claude-window-auto' })
   expect(ran.at(-1)).toBe('/autocompact auto')
   await ui.press({ key: 'claude-model-sonnet' })
@@ -259,4 +261,49 @@ test('the settings change Claude Code itself, only on a press', async ($, on) =>
   expect(await ui.find({ key: 'claude-window-auto' })).toBeUndefined()
   expect(set).toEqual({ model: 'sonnet', autoCompact: false })
   await ui.unmount()
+})
+
+const bandProps = { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 12, bodyColumns: 120, scroll: { offset: 0, bodyRows: 12 }, view: {} }
+
+test('in VS Code the limits are in the band, under other plugins, and move', async ($, on) => {
+  const { clock, opened } = engine(on, {}, USAGE, ['vscode'])
+  const seen: string[][] = []
+  on('ui.render', { component: 'AbovePromptList' }, ($, e) => {
+    const { Box } = $.ui.resolve(e)
+    seen.push(e.props.rows.map(row => row.plugin))
+    return <Box>{e.props.rows.map(row => row.tree)}</Box>
+  })
+  await $.session.start({ cwd: '/', surface: null, isInteractive: true })
+  await clock.settle()
+  expect(opened).toEqual([])
+
+  const band = await $.ui.mount({ plugin: 'session-helper', component: 'AbovePrompt', surface: 'vscode', props: bandProps } as const)
+  expect(await drawn(band)).toContain('"2h 0m"')
+  await band.press({ key: 'open-stats', link: { href: 'https://stats.invalid' } } as never)
+  expect(opened).toEqual(['stats'])
+  await band.press({ key: 'open-stats', link: { href: 'https://stats.invalid' } } as never)
+  expect(opened).toEqual(['stats', '-stats'])
+  await band.unmount()
+
+  const tree = { type: 'Box', props: {}, children: [] }
+  const rows = ['session-helper', 'pets', 'music'].map(plugin => ({ plugin, tree }))
+  const list = { plugin: 'session-helper', component: 'AbovePromptList', surface: 'vscode', props: { ...bandProps, rows } } as never
+  await (await $.ui.mount(list)).unmount()
+  expect(seen.at(-1)).toEqual(['pets', 'music', 'session-helper'])
+  await clock.advance(2_000)
+  const settings = await $.ui.mount({ ...pane('settings'), surface: 'vscode' })
+  expect(await settings.find({ type: 'Text', text: /^pets → music → \[Limits\]$/ })).toBeDefined()
+  await settings.press({ key: 'order-down' })
+  await settings.press({ key: 'order-up' })
+  await (await $.ui.mount(list)).unmount()
+  expect(seen.at(-1)).toEqual(['pets', 'session-helper', 'music'])
+  // A line to each neighbour.
+  await clock.advance(2_000)
+  const between = await $.ui.mount({ plugin: 'session-helper', component: 'AbovePrompt', surface: 'vscode', props: bandProps } as const)
+  expect((await drawn(between)).split('"promptBorder"').length - 1).toBe(2)
+  await between.unmount()
+  await settings.press({ key: 'place-tab' })
+  expect(opened.at(-1)).toBe('usage')
+  expect(await settings.find({ key: 'order-up' })).toBeUndefined()
+  await settings.unmount()
 })

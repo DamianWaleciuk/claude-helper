@@ -1,6 +1,24 @@
 {
   "name": "session-helper",
-  "version": "0.1.1",
-  "description": "Shows time to session and weekly limit resets, and context usage, in the terminal, desktop app and VS Code",
+  "displayName": "Session Helper",
+  "version": "0.2.1",
+  "description": "Context, session and weekly limits with their resets, and token statistics, in the terminal, the desktop app and VS Code.",
+  "author": {
+    "name": "Damian Walęciuk",
+    "url": "https://github.com/DamianWaleciuk"
+  },
+  "homepage": "https://github.com/DamianWaleciuk/claude-helper#readme",
+  "repository": "https://github.com/DamianWaleciuk/claude-helper",
+  "keywords": [
+    "usage",
+    "limits",
+    "context",
+    "statistics",
+    "statusline"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/DamianWaleciuk/claude-helper#readme",
+  "supportUrl": "https://github.com/DamianWaleciuk/claude-helper/issues",
+  "termsOfServiceUrl": "https://github.com/DamianWaleciuk/claude-helper/blob/main/LICENSE",
   "types": "./types/index.d.ts"
 }

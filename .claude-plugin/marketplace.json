@@ -1,0 +1,15 @@
+{
+  "name": "session-helper",
+  "description": "Context, limits and token statistics for Claude Code, always in sight.",
+  "owner": {
+    "name": "Damian Walęciuk",
+    "url": "https://github.com/DamianWaleciuk"
+  },
+  "plugins": [
+    {
+      "name": "session-helper",
+      "source": "./",
+      "description": "Context, session and weekly limits with their resets, under your prompt."
+    }
+  ]
+}

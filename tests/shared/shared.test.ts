@@ -4,7 +4,7 @@ import { wordsIn } from '../../src/shared/i18n'
 import { LANGUAGE_CODES, readLanguage } from '../../src/shared/i18n/languages'
 import { shortTokens } from '../../src/shared/i18n/tokens'
 import { DEFAULT_SETTINGS, parseSettings, toggleMeter } from '../../src/shared/settings/settings'
-import { PALETTES } from '../../src/shared/theme/colors'
+import { PALETTES, toneAt } from '../../src/shared/theme/colors'
 import { countdown, HOUR } from '../../src/shared/time'
 
 const luminance = (hex: string) => {
@@ -16,7 +16,7 @@ const luminance = (hex: string) => {
 }
 
 test('digits read on every colour of a bar', () => {
-  for (const { ground, ink } of Object.values(PALETTES).flatMap(palette => Object.values(palette))) {
+  for (const { ground, ink } of Object.values(PALETTES).flatMap(palette => [0, 0.25, 0.4, 0.5, 0.75, 1].map(heat => toneAt(palette, heat))).flatMap(({ used, rest }) => [used, rest])) {
     const [light = 0, dark = 0] = [luminance(ground), luminance(ink)].sort((a, b) => b - a)
     expect((light + 0.05) / (dark + 0.05)).toBeGreaterThan(4.5)
   }

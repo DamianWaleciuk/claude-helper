@@ -5,7 +5,7 @@ export type Settings = HelperSettings
 export type MeterId = HelperMeterId
 
 /** The settings that are one of a few words. */
-export type ChoiceKey = 'resetFormat' | 'warnings' | 'percentage' | 'labels' | 'barWidth' | 'colors'
+export type ChoiceKey = 'resetFormat' | 'warnings' | 'percentage' | 'labels' | 'barWidth' | 'colors' | 'place'
 
 /** Their choices, in the order shown. */
 export const CHOICES: { readonly [K in ChoiceKey]: readonly Settings[K][] } = {
@@ -15,14 +15,15 @@ export const CHOICES: { readonly [K in ChoiceKey]: readonly Settings[K][] } = {
   labels: ['full', 'short'],
   barWidth: ['narrow', 'normal', 'wide'],
   colors: ['green', 'blue', 'violet', 'colorBlind'],
+  place: ['band', 'tab'],
 }
 
 export const METER_IDS: readonly MeterId[] = ['context', 'agents', 'session', 'weekly', 'models']
 
-/** From which percentage used a bar is yellow, and from which it is red. */
+/** From which percentage used a bar begins to turn red, and from which it is red. */
 export const THRESHOLDS: Readonly<Record<Settings['warnings'], { warning: number; error: number }>> = {
   early: { warning: 60, error: 80 },
-  normal: { warning: 70, error: 90 },
+  normal: { warning: 80, error: 90 },
   late: { warning: 85, error: 95 },
 }
 
@@ -37,6 +38,8 @@ export const DEFAULT_SETTINGS: Settings = {
   percentage: 'used',
   hasDetails: true,
   hasCompactLine: true,
+  place: 'band',
+  rowsBelow: 0,
 }
 
 /** Saved settings, with the default for whatever is missing or unknown. */
@@ -56,6 +59,8 @@ export const parseSettings = (saved: unknown): Settings => {
     percentage: choice('percentage'),
     hasDetails: from.hasDetails !== false,
     hasCompactLine: from.hasCompactLine !== false,
+    place: choice('place'),
+    rowsBelow: Number.isInteger(from.rowsBelow) ? Math.max(0, from.rowsBelow as number) : 0,
   }
 }
 

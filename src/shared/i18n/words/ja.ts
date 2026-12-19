@@ -76,4 +76,11 @@ export const ja: Words = {
   promptSuggestionEnabled: 'プロンプトの提案',
   turnDuration: '回答ごとの所要時間',
   tips: 'ヒント',
+  place: 'VS Code での上限',
+  band: 'プロンプトの上',
+  tab: 'タブ',
+  order: 'プロンプト上の並び順',
+  up: '上へ',
+  down: '下へ',
+  inBand: '上限はプロンプトの上に表示されています。/limits settings でタブにできます。',
 }

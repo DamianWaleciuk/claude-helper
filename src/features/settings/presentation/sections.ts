@@ -9,6 +9,7 @@ export type Target =
   | { of: 'plugin'; change: (held: Settings) => Partial<Settings> }
   | { of: 'claude'; key: string; value: string | boolean }
   | { of: 'window'; tokens: number | null }
+  | { of: 'place'; place: Settings['place'] }
 
 export type Choice = {
   key: string
@@ -18,18 +19,26 @@ export type Choice = {
   swatch?: string
   target: Target
 }
-/** `one`: a choice among these; `many`: each is on or off. */
-export type Row = { title: string; kind: 'one' | 'many'; choices: Choice[] }
+/** `one`: a choice among these; `many`: each is on or off; `do`: what a press does. `note` tells how it stands. */
+export type Row = { title: string; kind: 'one' | 'many' | 'do'; choices: Choice[]; note?: string }
 export type Section = { id: 'general' | 'content' | 'look' | 'claude'; title: string; rows: Row[] }
 
 /** The sign before a choice. All are as wide, so nothing moves with a click. */
 export const signOf = (kind: Row['kind'], isChosen: boolean): string =>
-  kind === 'one' ? (isChosen ? '●' : '○') : isChosen ? '☑' : '☐'
+  kind === 'do' ? '' : kind === 'one' ? (isChosen ? '● ' : '○ ') : isChosen ? '☑ ' : '☐ '
 
 const own = (change: (held: Settings) => Partial<Settings>): Target => ({ of: 'plugin', change })
 
-/** `hasModels`: the account has a limit of a single model. */
-export const sectionsOf = (settings: Settings, words: Words, hasModels: boolean): Section[] => {
+export type Around = {
+  /** The account has a limit of a single model. */
+  hasModels: boolean
+  isEditor: boolean
+  /** The plugins in the band above the prompt, from the top, and which is ours. */
+  band: readonly string[]
+  plugin: string
+}
+
+export const sectionsOf = (settings: Settings, words: Words, { hasModels, isEditor, band, plugin }: Around): Section[] => {
   const row = (title: string, key: ChoiceKey, more: (value: string) => Partial<Choice> = () => ({})): Row => ({
     title,
     kind: 'one',
@@ -46,6 +55,34 @@ export const sectionsOf = (settings: Settings, words: Words, hasModels: boolean)
     return { label: `${words[level]} ${THRESHOLDS[level].warning}/${THRESHOLDS[level].error}%` }
   }
 
+  const below = band.length - 1 - band.indexOf(plugin)
+  const move = (key: string, label: string, to: number): Choice => {
+    const isPossible = to >= 0 && to < band.length
+    return { key, label, isChosen: isPossible, target: own(() => (isPossible ? { rowsBelow: to } : {})) }
+  }
+  const places: Row[] = isEditor
+    ? [
+        {
+          title: words.place,
+          kind: 'one',
+          choices: CHOICES.place.map(place => ({
+            key: `place-${place}`,
+            label: words[place],
+            isChosen: settings.place === place,
+            target: { of: 'place', place },
+          })),
+        } satisfies Row,
+        ...(settings.place === 'band' && band.includes(plugin) && band.length > 1
+          ? [{
+              title: words.order,
+              kind: 'do',
+              choices: [move('order-up', `▲ ${words.up}`, below + 1), move('order-down', `▼ ${words.down}`, below - 1)],
+              note: band.map(name => (name === plugin ? `[${words.limits}]` : name)).join(' → '),
+            } satisfies Row]
+          : []),
+      ]
+    : []
+
   return [
     {
       id: 'general',
@@ -61,6 +98,7 @@ export const sectionsOf = (settings: Settings, words: Words, hasModels: boolean)
             target: own(() => ({ language })),
           })),
         },
+        ...places,
       ],
     },
     {
@@ -103,7 +141,7 @@ export const sectionsOf = (settings: Settings, words: Words, hasModels: boolean)
       id: 'look',
       title: words.look,
       rows: [
-        row(words.colors, 'colors', value => ({ swatch: PALETTES[value as Settings['colors']].ok.ground })),
+        row(words.colors, 'colors', value => ({ swatch: PALETTES[value as Settings['colors']].ok.used.ground })),
         row(words.barWidth, 'barWidth'),
         row(words.labels, 'labels'),
         row(words.warnings, 'warnings', thresholds),

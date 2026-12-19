@@ -1,14 +1,15 @@
 import { expect, test } from 'claude-code/testing'
 
 import { wordsIn } from '../../src/shared/i18n'
-import { DEFAULT_SETTINGS } from '../../src/shared/settings/settings'
+import { DEFAULT_SETTINGS, THRESHOLDS } from '../../src/shared/settings/settings'
+import { toneAt } from '../../src/shared/theme/colors'
 import { HOUR } from '../../src/shared/time'
 import { SESSION_LIMIT } from '../../src/features/usage/constants'
 import { parsePlan, parseReset, parseUsageReport } from '../../src/features/usage/infrastructure/usage-report'
 import { isAccountDue } from '../../src/features/usage/domain/account'
 import { paceOf } from '../../src/features/usage/domain/pace'
-import { contextLevel } from '../../src/features/usage/domain/usage'
-import { barRuns } from '../../src/features/usage/presentation/bar'
+import { contextHeat, heatOf } from '../../src/features/usage/domain/usage'
+import { barPicture, barRuns } from '../../src/features/usage/presentation/bar'
 import { lookOf } from '../../src/features/usage/presentation/look'
 import { layoutOf } from '../../src/features/usage/presentation/layout'
 import { meters } from '../../src/features/usage/presentation/meters'
@@ -26,37 +27,41 @@ const agent = (id: string, percent: number, isActive = true) => ({
   id, name: id, isActive, context: { tokens: percent * 2000, window: 200_000, percent, compactAt: null },
 })
 
-const bar = (percent: number, marker: number | null, cells: number, isWhole: boolean) =>
-  barRuns({ percent, level: 'ok', marker, cells, ...LOOK }, isWhole)
+const bar = (percent: number, marker: number | null, cells: number) => ({ percent, heat: 0, marker, cells, ...LOOK })
 const sum = (widths: number[]) => widths.reduce((a, b) => a + b, 0)
 
-test('the percentage is in the very middle, at every width', () => {
-  for (const isWhole of [true, false]) {
-    for (let cells = 6; cells <= 24; cells += 1) {
-      for (const percent of [0, 5, 37, 50, 99, 100]) {
-        for (const marker of [null, 0, 37, 50, 100]) {
-          const runs = bar(percent, marker, cells, isWhole)
-          const parts = runs.flatMap(run => run.parts)
-          const first = parts.findIndex(part => part.kind === 'label')
-          const last = parts.findLastIndex(part => part.kind === 'label')
-          const before = sum(parts.slice(0, first).map(part => part.width))
-          const after = sum(parts.slice(last + 1).map(part => part.width))
-          expect(Math.abs(before - after)).toBeLessThan(0.001)
-          expect(parts.filter(part => part.kind === 'label').map(part => part.text).join('')).toBe(`${percent}%`)
-          // One bar: what is used and the rest, the line breaks neither.
-          expect(runs.length <= 2).toBe(true)
-          expect(parts.filter(part => part.kind === 'line').length).toBe(marker === null ? 0 : 1)
-          if (isWhole) expect(parts.every(part => Number.isInteger(part.width))).toBe(true)
-        }
+test('in the terminal the percentage is in the very middle, at every width', () => {
+  for (let cells = 6; cells <= 24; cells += 1) {
+    for (const percent of [0, 5, 37, 50, 99, 100]) {
+      for (const marker of [null, 0, 37, 50, 100]) {
+        const runs = barRuns(bar(percent, marker, cells))
+        const parts = runs.flatMap(run => run.parts)
+        const first = parts.findIndex(part => part.kind === 'label')
+        const last = parts.findLastIndex(part => part.kind === 'label')
+        expect(sum(parts.slice(0, first).map(part => part.width))).toBe(sum(parts.slice(last + 1).map(part => part.width)))
+        expect(parts.filter(part => part.kind === 'label').map(part => part.text).join('')).toBe(`${percent}%`)
+        expect(runs.length <= 2).toBe(true)
+        expect(parts.filter(part => part.kind === 'line').length).toBe(marker === null ? 0 : 1)
       }
     }
   }
 })
 
 test('the digits change ink where the fill ends', () => {
-  const runs = bar(50, null, 15, true)
-  expect(runs.map(run => run.paint)).toEqual([LOOK.palette.ok, LOOK.palette.track])
-  expect(runs.map(run => run.parts.map(part => part.text).join(''))).toEqual(['50', '%'])
+  const runs = barRuns(bar(50, null, 15))
+  expect(runs.map(run => run.paint)).toEqual([LOOK.palette.ok.used, LOOK.palette.ok.rest])
+  expect(runs.map(run => run.parts.map(part => part.text).join('').trim())).toEqual(['50', '%'])
+})
+
+test('in the apps a bar is one picture, cut where the fill ends', () => {
+  const half = barPicture(bar(50, 92, 20))
+  expect([half.width, half.height]).toEqual([140, 18])
+  expect(half.source).toContain('<svg width="70.0"')
+  expect(half.source.match(/>50%</g)?.length).toBe(2)
+  // Nothing used, so nothing of its colour.
+  expect(barPicture(bar(0, null, 20)).source).not.toContain(LOOK.palette.ok.used.ground)
+  // The line stands beside the digits, never in them.
+  expect(barPicture(bar(10, 50, 20)).source).toMatch(/<rect x="(4\d|5\d|8\d)\.\d" width="5"/)
 })
 
 test('everything stays on one line: bars, then labels, then details give way', () => {
@@ -74,10 +79,10 @@ test('everything stays on one line: bars, then labels, then details give way', (
 
 test('the context warns by what is left to auto-compact', () => {
   const thresholds = { warning: 70, error: 90 }
-  expect(contextLevel(CONTEXT, thresholds)).toBe('ok')
-  expect(contextLevel({ ...CONTEXT, tokens: 150_000 }, thresholds)).toBe('warning')
-  expect(contextLevel({ ...CONTEXT, tokens: 163_000 }, thresholds)).toBe('error')
-  expect(contextLevel({ ...CONTEXT, percent: 95, compactAt: null }, thresholds)).toBe('error')
+  expect(contextHeat(CONTEXT, thresholds)).toBe(0)
+  expect(contextHeat({ ...CONTEXT, tokens: 150_000 }, thresholds)).toBeGreaterThan(0.25)
+  expect(contextHeat({ ...CONTEXT, tokens: 163_000 }, thresholds)).toBe(1)
+  expect(contextHeat({ ...CONTEXT, percent: 95, compactAt: null }, thresholds)).toBe(1)
 })
 
 test('the context is first, and a passed reset drops the percentage', () => {
@@ -122,9 +127,9 @@ test('the settings change what the bars tell and how', () => {
   expect(layoutOf(list, 200, false, look)).toMatchObject({ cells: 40, isShort: true })
   const plain = terminalLine(list, 200, look).replace(/\x1b\[[\d;]+m/g, '')
   expect(plain).toMatch(/^ctx +77% +│ 5h +20% +$/)
-  const left = barRuns({ percent: 80, level: 'warning', marker: 90, cells: 20, ...look }, false)
-  expect(Math.abs((left[0]?.width ?? 0) - 4)).toBeLessThan(0.001)
-  expect(left[0]?.parts.some(part => part.kind === 'line')).toBe(true)
+  const left = barPicture({ percent: 80, heat: 0.5, marker: 90, cells: 20, ...look })
+  expect(left.source).toContain('<svg width="28.0"')
+  expect(left.source).toContain('>20%<')
 })
 
 const REPORT = `You are currently using your subscription to power your Claude Code usage
@@ -173,4 +178,14 @@ test('Claude Code is asked every 5 minutes, and sooner after a reset', () => {
   expect(isAccountDue(held, NOW, NOW + 2 * MINUTE)).toBe(true)
   expect(isAccountDue(held, NOW + 2 * MINUTE, NOW + 2.5 * MINUTE)).toBe(false)
   expect(isAccountDue({ ...held, windows: [] }, NOW, NOW + 5 * MINUTE)).toBe(true)
+})
+
+test('from 80% a limit turns red little by little, and from 90% it is red', () => {
+  const heats = [79, 80, 83, 86, 89, 90, 100].map(percent => heatOf(percent, THRESHOLDS.normal))
+  expect([heats[0], heats[5], heats[6]]).toEqual([0, 1, 1])
+  for (let i = 1; i < 6; i += 1) expect(heats[i] ?? 0).toBeGreaterThan(heats[i - 1] ?? 0)
+  const grounds = heats.map(heat => toneAt(LOOK.palette, heat).used.ground)
+  expect(grounds[0]).toBe(LOOK.palette.ok.used.ground)
+  expect(grounds[5]).toBe(LOOK.palette.error.used.ground)
+  expect(new Set(grounds).size).toBe(6)
 })

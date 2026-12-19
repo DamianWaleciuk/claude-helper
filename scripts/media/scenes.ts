@@ -1,0 +1,189 @@
+/** The pictures of the README. The bars, the panes and their words are the plugin's own; the figures and the conversation are made up. */
+import { barPicture } from '../../src/features/usage/presentation/bar'
+import { heatOf } from '../../src/features/usage/domain/usage'
+import { lookOf } from '../../src/features/usage/presentation/look'
+import { DEFAULT_SETTINGS, THRESHOLDS } from '../../src/shared/settings/settings'
+import { PALETTES } from '../../src/shared/theme/colors'
+import type { Tone } from '../../src/shared/theme/colors'
+import { MINUTE } from '../../src/shared/time'
+import { drawAnsi, drawApp } from './elements'
+import type { Pointer } from './elements'
+import { openHost } from './host'
+import type { Figures, Host } from './host'
+import { CHAR } from './style'
+
+export type Scene = {
+  width: number
+  height: number
+  /** Where it is written, from the root. */
+  path: string
+  /** A scene of no length is a still picture. */
+  lengthMs: number
+  /** The page at a moment; asked for one after the other. */
+  draw: (ms: number) => Promise<string>
+}
+
+const BUSY: Figures = { tokens: 96_000, session: 64, week: 38, fable: 12, agents: [] }
+const ease = (ms: number, from: number, to: number) => {
+  const way = Math.min(1, Math.max(0, (ms - from) / (to - from)))
+  return way * way * (3 - 2 * way)
+}
+const between = (a: number, b: number, way: number, step = 1) => Math.round((a + (b - a) * way) / step) * step
+
+type Line = readonly [ms: number, html: string]
+const shownOf = (lines: readonly Line[], ms: number) => lines.filter(([from]) => from <= ms).map(([, html]) => html).join('')
+
+const COLUMNS = 112
+const ROWS = 19
+const TITLE = '<div class="title"><i style="left:12px;background:#ff5f57"></i><i style="left:28px;background:#febc2e"></i><i style="left:44px;background:#28c840"></i>claude</div>'
+const row = (html = ' ') => `<div class="row">${html}</div>`
+const did = (what: string, result: string) => row() + row(`<span class="good">●</span> ${what}`) + row(`<span class="faint">  ⎿  ${result}</span>`)
+const ASKED = 'split the checkout into steps and test each one'
+
+/** A long turn: the context fills, agents come and go, auto-compact runs. */
+const terminal = async (): Promise<Scene> => {
+  const host = await openHost('terminal', BUSY)
+  const talk: Line[] = [
+    [0, row(`<span class="said">❯ ${ASKED} </span>`)],
+    [900, did('<b>Read</b>(src/checkout/Checkout.tsx)', 'Read 412 lines')],
+    [2_600, did('<b>Explore</b>(Find every use of the checkout)', 'Running in the background')],
+    [5_600, did('<b>Update</b>(src/checkout/steps/Payment.tsx)', 'Added 86 lines')],
+    [8_400, did('<b>Bash</b>(npm test)', '61 passed')],
+    [10_800, row() + row('<span class="faint">✻ Conversation compacted</span>')],
+    [12_000, row() + row('● The checkout is in three steps, each with tests of its own.')],
+  ]
+  return {
+    path: 'media/terminal.gif', width: (COLUMNS + 2) * CHAR.width, height: ROWS * CHAR.height + 40, lengthMs: 15_000,
+    async draw(ms) {
+      const tokens = ms < 10_800 ? between(96_000, 166_000, ease(ms, 600, 10_200), 1000) : 31_000
+      const agents = ms > 2_600 && ms < 8_000 ? [{ name: 'a', tokens: between(8_000, 74_000, ease(ms, 2_600, 7_600), 1000) }, { name: 'b', tokens: 5_000 }] : []
+      await host.show({ tokens, agents, session: between(64, 73, ease(ms, 600, 12_000)), week: between(38, 40, ease(ms, 600, 12_000)), fable: 12 }, between(0, 9, Math.min(1, ms / 12_000)) * MINUTE)
+      const { text } = (await host.draw('StatusLine', { text: '', columns: COLUMNS, maxRows: 5 })) as { text: string }
+      const spinner = ms < 12_000 ? row() + row(`<span class="accent">${'✻✽✢·✢✽'[Math.floor(ms / 200) % 6]} Working…</span> <span class="faint">(esc to interrupt)</span>`) : ''
+      return `${TITLE}<div class="terminal" style="height:${ROWS * CHAR.height + 4}px"><div class="talk">${shownOf(talk, ms)}${spinner}<div class="rule"></div>${row('❯ <span class="cursor"> </span>')}<div class="rule"></div>${row(drawAnsi(text))}</div></div>`
+    },
+  }
+}
+
+type Press = readonly [ms: number, key: string]
+/** How long the pointer is there before it presses, and how long the ring shows and it stays. */
+const AIM_MS = 900
+const RING_MS = 300
+const STAY_MS = 600
+
+/** Presses in their time, each once, and tells where the pointer is. */
+const presser = (presses: readonly Press[]) => {
+  let next = 0
+  return async (ms: number, host: Host, tree: () => Promise<unknown>): Promise<Pointer | undefined> => {
+    for (let press = presses[next]; press !== undefined && press[0] <= ms; press = presses[next]) {
+      next += 1
+      await host.press(await tree(), press[1])
+    }
+    const near = presses.find(([at]) => ms >= at - AIM_MS && ms < at + STAY_MS)
+    return near && { key: near[1], isPressing: ms >= near[0] && ms < near[0] + RING_MS }
+  }
+}
+
+const PANEL_COLUMNS = 112
+const pane = (bodyColumns: number) => ({ bodyColumns, placement: 'inline' })
+const framed = (title: string, html: string) => `<div class="band"><div class="head">${title}<i>✕</i></div>${html}</div>`
+
+/** VS Code: the bars above the prompt, and the statistics a press away. */
+const panel = async (): Promise<Scene> => {
+  const host = await openHost('vscode', { ...BUSY, tokens: 118_000 })
+  const talk: Line[] = [
+    [0, `<div class="asked">${ASKED}</div><div class="step"><b>Read</b> <code>src/checkout/Checkout.tsx</code></div>`],
+    [1_400, '<div class="step"><b>Edit</b> <code>src/checkout/steps/Payment.tsx</code></div>'],
+    [3_200, '<div class="step"><b>Bash</b> <code>npm test</code><br><span class="faint">61 passed</span></div>'],
+    [4_200, '<div>The checkout is in three steps, each with tests of its own.</div>'],
+  ]
+  const press = presser([[5_800, 'open-stats'], [11_200, 'open-stats']])
+  return {
+    path: 'media/panel.gif', width: 860, height: 600, lengthMs: 13_000,
+    async draw(ms) {
+      await host.show({ ...BUSY, tokens: between(118_000, 149_000, ease(ms, 500, 4_200), 1000), session: between(64, 71, ease(ms, 500, 4_200)) }, ms)
+      const bars = () => host.draw('AbovePrompt', { bodyColumns: PANEL_COLUMNS, hasSurvey: false })
+      const pointer = await press(ms, host, bars)
+      const stats = host.panes.has('stats') ? framed('Statistics', drawApp(await host.draw('Pane', pane(PANEL_COLUMNS), 'stats'))) : ''
+      return `<div class="panel" style="height:600px"><div class="tab">Claude Code</div><div class="talk">${shownOf(talk, ms)}</div>${stats}<div class="band">${drawApp(await bars(), pointer)}</div><div class="ask faint">Ask Claude…</div></div>`
+    },
+  }
+}
+
+/** The settings, pressed through, with the preview that follows. */
+const settings = async (): Promise<Scene> => {
+  const FIGURES = { ...BUSY, agents: [{ name: 'a', tokens: 52_000 }] }
+  const host = await openHost('vscode', FIGURES)
+  const rows = ['session-helper', 'sidelings', 'music'].map(plugin => ({ plugin }))
+  const press = presser([[1_500, 'colors-blue'], [3_300, 'percentage-remaining'], [5_100, 'percentage-used'], [6_900, 'order-up'], [8_700, 'language-ja'], [10_900, 'language-en'], [12_700, 'colors-green'], [14_200, 'order-down']])
+  const draw = () => host.draw('Pane', pane(130), 'settings')
+  return {
+    path: 'media/settings.gif', width: 1040, height: 612, lengthMs: 15_600,
+    async draw(ms) {
+      const pointer = await press(ms, host, draw)
+      // The band tells the settings which plugins are in it.
+      await host.draw('AbovePromptList', { rows })
+      await host.show(FIGURES, ms)
+      return `<div class="panel" style="height:612px;padding-top:14px">${framed('Settings', drawApp(await draw(), pointer))}</div>`
+    },
+  }
+}
+
+/** The desktop app: the small pane over the prompt. */
+const desktop = async (): Promise<Scene> => {
+  const host = await openHost('desktop', BUSY)
+  const talk: Line[] = [
+    [0, `<div class="asked">${ASKED}</div><div>I will start with the parts that hold state.</div>`],
+    [1_400, '<div class="step"><b>Read</b> <code>src/checkout/Checkout.tsx</code></div>'],
+    [3_000, '<div class="step"><b>Edit</b> <code>src/checkout/steps/Payment.tsx</code></div>'],
+    [5_400, '<div class="step"><b>Bash</b> <code>npm test</code> <span class="faint">61 passed</span></div>'],
+    [7_000, '<div>The checkout is in three steps, each with tests of its own.</div>'],
+  ]
+  return {
+    path: 'media/desktop.gif', width: 900, height: 440, lengthMs: 10_000,
+    async draw(ms) {
+      await host.show({ ...BUSY, tokens: between(96_000, 152_000, ease(ms, 600, 7_000), 1000), session: between(64, 72, ease(ms, 600, 7_000)) }, ms)
+      const bars = drawApp(await host.draw('Pane', { bodyColumns: 90, placement: 'widget' }, 'usage'))
+      return `<div class="app" style="height:440px"><div class="side"><b>Split the checkout</b><span>Fix the login loop</span><span>Dark theme</span><span>Release notes</span></div><div class="main"><div class="talk">${shownOf(talk, ms)}</div><div class="widget"><small>Limits</small>${bars}</div><div class="ask faint">Reply to Claude…</div></div></div>`
+    },
+  }
+}
+
+/** The band shared with another plugin, and the line between them. */
+const neighbours = async (): Promise<Scene> => {
+  const figures = { ...BUSY, session: 86 }
+  const host = await openHost('vscode', figures)
+  await host.draw('AbovePromptList', { rows: [{ plugin: 'other' }, { plugin: 'session-helper' }] })
+  await host.show(figures, 1)
+  return {
+    path: 'media/neighbours.png', width: 860, height: 188, lengthMs: 0,
+    draw: async () => `<div class="panel" style="height:188px;padding-top:14px"><div class="band"><div class="faint" style="height:30px">♪ Another plugin</div>${drawApp(await host.draw('AbovePrompt', { bodyColumns: PANEL_COLUMNS, hasSurvey: false }))}</div><div class="ask faint">Ask Claude…</div></div>`,
+  }
+}
+
+/** What the colours and the line say. */
+const bars = async (): Promise<Scene> => {
+  const look = lookOf(DEFAULT_SETTINGS)
+  const line = (percent: number, heat: number, marker: number | null, words: string) =>
+    `<div class="line">${drawApp({ type: 'Svg', props: barPicture({ percent, heat, marker, cells: 30, ...look }), children: [] })}<span>${words}</span></div>`
+  return {
+    path: 'media/bars.png', width: 560, height: 204, lengthMs: 0,
+    draw: async () => `<div class="sheet">${line(42, 0, null, 'Plenty left')}${line(82, heatOf(82, THRESHOLDS.normal), null, 'From 80%: on its way to red')}${line(87, heatOf(87, THRESHOLDS.normal), null, 'Closer')}${line(93, 1, null, 'From 90%: nearly used up')}${line(38, 0, 84, 'The red line is where auto-compact starts')}</div>`,
+  }
+}
+
+const icon = async (): Promise<Scene> => {
+  const { ok, warning, error } = PALETTES.green
+  const bar = ({ used, rest }: Tone, share: number) => `<i style="background:${rest.ground}"><b style="width:${share}%;background:${used.ground}"></b></i>`
+  return { path: '.claude-plugin/icon.png', width: 512, height: 512, lengthMs: 0, draw: async () => `<div class="icon">${bar(ok, 46)}${bar(warning, 72)}${bar(error, 90)}</div>` }
+}
+
+const social = async (): Promise<Scene> => {
+  const host = await openHost('vscode', { ...BUSY, tokens: 128_000 })
+  return {
+    path: 'media/social.png', width: 640, height: 320, lengthMs: 0,
+    draw: async () => `<div class="social"><div><h1>Session Helper</h1><p>Context, limits and their resets, always in sight.<br>In the terminal, the desktop app and VS Code.</p></div><div class="bars">${drawApp(await host.draw('Pane', pane(74), 'usage'))}</div></div>`,
+  }
+}
+
+export const SCENES: Readonly<Record<string, () => Promise<Scene>>> = { terminal, panel, desktop, settings, neighbours, bars, icon, social }

@@ -13,7 +13,7 @@ export const ACCOUNT_RETRY = MINUTE
 /** An older answer is not shown: the account may have changed, or the login ended. */
 export const ACCOUNT_MAX_AGE = HOUR
 
-/** Tokens left to auto-compact from which the context is yellow, and red. */
+/** Tokens left to auto-compact from which the context begins to turn red, and is red. */
 export const COMPACT_WARNING = 20_000
 export const COMPACT_ERROR = 5_000
 

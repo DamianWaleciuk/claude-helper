@@ -1,9 +1,10 @@
 import type { On, RenderChildren } from 'claude-code'
 
 import { wordsIn } from '../../../shared/i18n'
-import { PANES, retitlePanes } from '../../../shared/panes'
+import { PANES, placeLimits, retitlePanes } from '../../../shared/panes'
 import { changeSettings, readSettings } from '../../../shared/settings/state'
 import { textWidth } from '../../../shared/text-width'
+import { PLUGIN, readBand } from '../../navigation/api'
 import { drawMeters, readUsage, readView } from '../../usage/api'
 import { readClaude, setClaude, setCompactWindow } from '../infrastructure/claude'
 import { claudeSection } from './claude-section'
@@ -35,6 +36,10 @@ export const registerSettings = (on: On): void => {
         if (refusal !== undefined) $.ui.toast(refusal)
         return
       }
+      if (target.of === 'place') {
+        const { place } = await changeSettings($, () => ({ place: target.place }))
+        return placeLimits($, place)
+      }
       const { language } = await changeSettings($, target.change)
       if (language !== settings.language) await retitlePanes($)
     }
@@ -50,16 +55,17 @@ export const registerSettings = (on: On): void => {
         {content}
       </Box>
     )
-    const drawRow = ({ title, kind, choices }: Row, titleWidth: number) => (
+    const drawRow = ({ title, kind, choices, note }: Row, titleWidth: number) => (
       <Box flexWrap="nowrap" columnGap={2}>
         <Box width={titleWidth} flexShrink={0}><Text dimColor>{title}</Text></Box>
         <Box flexWrap="wrap" flexShrink={1} columnGap={2}>
           {choices.map(one => (
             <Box flexWrap="nowrap" flexShrink={0} alignItems="center" columnGap={1}>
               {one.swatch !== undefined && <Box width={2} height={isTerminal ? 1 : 0.7} flexShrink={0} backgroundColor={one.swatch} />}
-              <Button key={one.key} plain label={`${signOf(kind, one.isChosen)} ${one.label}`} dimColor={!one.isChosen} onPress={() => choose(one)} />
+              <Button key={one.key} plain label={`${signOf(kind, one.isChosen)}${one.label}`} dimColor={!one.isChosen} onPress={() => choose(one)} />
             </Box>
           ))}
+          {note !== undefined && <Text dimColor>{note}</Text>}
         </Box>
       </Box>
     )
@@ -68,8 +74,9 @@ export const registerSettings = (on: On): void => {
       return card(title, rows.map(row => drawRow(row, titleWidth)))
     }
 
-    const claude = claudeSection(await readClaude($), context?.window ?? 0, words)
-    const sections = [...sectionsOf(settings, words, models.length > 0), ...(claude.rows.length > 0 ? [claude] : [])]
+    const claude = claudeSection(await readClaude($), context ?? { window: 0, compactAt: null }, words)
+    const around = { hasModels: models.length > 0, isEditor: e.surface === 'vscode', band: await readBand($), plugin: PLUGIN }
+    const sections = [...sectionsOf(settings, words, around), ...(claude.rows.length > 0 ? [claude] : [])]
     const isWide = e.props.bodyColumns >= TWO_COLUMNS_FROM
     const columns = isWide
       ? [sections.filter(({ id }) => !RIGHT.includes(id)), sections.filter(({ id }) => RIGHT.includes(id))]

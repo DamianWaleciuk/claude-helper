@@ -15,17 +15,21 @@ export const newest = (held: Limits | null, other: Limits | null): Limits | null
 export const isExpired = (window: LimitWindow, now: number): boolean =>
   window.resetsAt !== null && window.resetsAt <= now
 
-export type Level = 'ok' | 'warning' | 'error'
+/** How much of a warning a figure is: 0 none, 1 all of it. */
+export type Heat = number
+/** What it begins with, so that the first step is already seen. */
+const FIRST_HEAT = 0.25
+const heatBetween = (value: number, from: number, to: number): Heat =>
+  value < from ? 0 : value >= to ? 1 : FIRST_HEAT + (1 - FIRST_HEAT) * ((value - from) / (to - from))
+
 export type Thresholds = { warning: number; error: number }
 
-export const levelOf = (percent: number, { warning, error }: Thresholds): Level =>
-  percent >= error ? 'error' : percent >= warning ? 'warning' : 'ok'
+export const heatOf = (percent: number, { warning, error }: Thresholds): Heat => heatBetween(percent, warning, error)
 
 /** By what is left to auto-compact, as a percentage means little on a large window. */
-export const contextLevel = ({ tokens, percent, compactAt }: Context, thresholds: Thresholds): Level => {
-  if (compactAt === null || tokens === null) return levelOf(percent ?? 0, thresholds)
-  const left = compactAt - tokens
-  return left <= COMPACT_ERROR ? 'error' : left <= COMPACT_WARNING ? 'warning' : 'ok'
+export const contextHeat = ({ tokens, percent, compactAt }: Context, thresholds: Thresholds): Heat => {
+  if (compactAt === null || tokens === null) return heatOf(percent ?? 0, thresholds)
+  return heatBetween(tokens, compactAt - COMPACT_WARNING, compactAt - COMPACT_ERROR)
 }
 
 export const percentOf = (tokens: number, window: number): number =>

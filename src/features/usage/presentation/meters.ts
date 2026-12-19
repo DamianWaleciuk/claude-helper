@@ -5,8 +5,8 @@ import { THRESHOLDS } from '../../../shared/settings/settings'
 import type { Settings } from '../../../shared/settings/settings'
 import { countdown, dayOf } from '../../../shared/time'
 import { SESSION_LIMIT, WEEKLY_LIMIT } from '../constants'
-import { contextLevel, fullest, levelOf, percentOf } from '../domain/usage'
-import type { Agent, Context, Level, Limits, LimitWindow, ModelLimit } from '../domain/usage'
+import { contextHeat, fullest, heatOf, percentOf } from '../domain/usage'
+import type { Agent, Context, Heat, Limits, LimitWindow, ModelLimit } from '../domain/usage'
 
 /** One figure as every surface shows it. */
 export type Meter = {
@@ -14,7 +14,7 @@ export type Meter = {
   short: string
   /** null: no current reading */
   percent: number | null
-  level: Level
+  heat: Heat
   /** Where auto-compact starts, as a percentage of the bar. */
   marker: number | null
   detail: string
@@ -52,7 +52,7 @@ export const meters = ({ limits, context, agents, models, now, settings, words, 
     label,
     short,
     percent: c.percent,
-    level: contextLevel(c, thresholds),
+    heat: contextHeat(c, thresholds),
     marker: c.compactAt === null || !settings.hasCompactLine ? null : percentOf(c.compactAt, c.window),
     detail: settings.hasDetails ? detail : '',
   })
@@ -76,7 +76,7 @@ export const meters = ({ limits, context, agents, models, now, settings, words, 
       label,
       short,
       percent: isOver ? null : Math.round(w.percent),
-      level: levelOf(w.percent, thresholds),
+      heat: heatOf(w.percent, thresholds),
       marker: null,
       detail: isOver ? words.wasReset : w.resetsAt === null || !settings.hasDetails ? '' : resetText(w.resetsAt, now, settings),
     }

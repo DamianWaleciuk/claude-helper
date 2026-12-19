@@ -4,11 +4,15 @@
   "type": "module",
   "scripts": {
     "prepare": "git config core.hooksPath scripts/hooks",
+    "media": "tsx scripts/media/index.ts",
     "version:sync": "tsx scripts/sync-version.ts",
     "check": "tsc -p . && tsc -p scripts && claude plugin validate . && claude plugin test ."
   },
   "devDependencies": {
     "@types/node": "22.20.8",
+    "@types/pngjs": "6.0.5",
+    "gifenc": "1.0.3",
+    "pngjs": "7.0.0",
     "tsx": "4.23.16",
     "typescript": "5.9.3"
   }

@@ -1,7 +1,8 @@
 import type { Elements, RenderElement, RenderSurface } from 'claude-code'
 
 import { textWidth } from '../../../shared/text-width'
-import { barRuns } from './bar'
+import { barPicture, barRuns } from './bar'
+import type { Bar } from './bar'
 import { COLUMN_GAP, layoutOf } from './layout'
 import type { Look } from './look'
 import type { Meter } from './meters'
@@ -17,6 +18,18 @@ export type MetersRowProps = {
   columns: number
   canStack: boolean
   surface: RenderSurface
+}
+
+/** One bar: cells in the terminal, a picture everywhere else. */
+function drawBar({ Box, Text, Svg }: Parts, isTerminal: boolean, name: string, bar: Bar): RenderElement {
+  if (!isTerminal && Svg !== undefined) return <Svg {...barPicture(bar)} alt={`${name}: ${bar.isRemaining ? Math.max(0, 100 - bar.percent) : bar.percent}%`} />
+  return (
+    <Box flexWrap="nowrap" flexShrink={0}>
+      {barRuns(bar).flatMap(({ paint, parts }) => parts.map(part => (
+        <Text bold color={part.ink} backgroundColor={paint.ground}>{part.text}</Text>
+      )))}
+    </Box>
+  )
 }
 
 /** The bars, as the panel and the preview in the settings show them. */
@@ -47,25 +60,8 @@ export function drawMeters(parts: Parts, { list, look, waiting, columns, canStac
             alignItems="center"
             width={Math.max(m.percent === null ? 0 : cells, hasDetails ? textWidth(m.detail) : 0)}
           >
-            {m.percent !== null && (
-              <Box mono flexWrap="nowrap" flexShrink={0}>
-                {barRuns({ percent: m.percent, level: m.level, marker: m.marker, cells, ...look }, isWhole).map(run => (
-                  <Box width={run.width} height={1} flexShrink={0} flexWrap="nowrap" alignItems="center" backgroundColor={run.paint.ground}>
-                    {run.parts.map(part => (
-                      <Box
-                        width={part.width}
-                        flexShrink={0}
-                        flexWrap="nowrap"
-                        justifyContent="center"
-                        {...(part.kind === 'line' && !isWhole ? { height: 1, backgroundColor: run.paint.ink } : {})}
-                      >
-                        {(part.kind === 'label' || (part.kind === 'line' && isWhole)) && <Text bold color={run.paint.ink}>{part.text}</Text>}
-                      </Box>
-                    ))}
-                  </Box>
-                ))}
-              </Box>
-            )}
+            {m.percent !== null &&
+              drawBar(parts, isWhole, isShort ? m.short : m.label, { percent: m.percent, heat: m.heat, marker: m.marker, cells, ...look })}
             {hasDetails && m.detail !== '' && smallText(parts, surface, m.detail)}
           </Box>
         </Box>

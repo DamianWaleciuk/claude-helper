@@ -11,10 +11,14 @@ export type ListKey = (typeof LISTS)[number]
 export const CLAUDE_KEYS: readonly string[] = [...SWITCHES, ...LISTS]
 
 /** Claude Code takes no smaller one. */
-const WINDOWS = [100_000, 150_000, 200_000, 300_000, 400_000, 500_000, 750_000]
+const SMALLEST_WINDOW = 100_000
+const TENTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
-/** The sizes to choose from, below the model's own context; one set elsewhere is among them. */
+/**
+ * The sizes to choose from, a tenth of the model's context apart: that differs with the
+ * model and, for some, with the plan. One set elsewhere is among them.
+ */
 export const compactWindows = (contextWindow: number, held: number | null): number[] => {
-  const sizes = WINDOWS.filter(size => size < contextWindow)
+  const sizes = TENTHS.map(tenth => Math.round((contextWindow * tenth) / 10)).filter(size => size >= SMALLEST_WINDOW)
   return held === null || sizes.includes(held) ? sizes : [...sizes, held].sort((a, b) => a - b)
 }

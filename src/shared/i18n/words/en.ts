@@ -74,6 +74,13 @@ export const en = {
   promptSuggestionEnabled: 'prompt suggestions',
   turnDuration: 'time of each answer',
   tips: 'tips',
+  place: 'Limits in VS Code',
+  band: 'above the prompt',
+  tab: 'as a tab',
+  order: 'Order above the prompt',
+  up: 'up',
+  down: 'down',
+  inBand: 'The limits are above the prompt. /limits settings can make them a tab.',
 }
 
 export type Words = Record<keyof typeof en, string>

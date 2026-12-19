@@ -76,4 +76,11 @@ export const es: Words = {
   promptSuggestionEnabled: 'sugerencias de prompts',
   turnDuration: 'duración de cada respuesta',
   tips: 'consejos',
+  place: 'Límites en VS Code',
+  band: 'sobre el prompt',
+  tab: 'como pestaña',
+  order: 'Orden sobre el prompt',
+  up: 'subir',
+  down: 'bajar',
+  inBand: 'Los límites están sobre el prompt. /limits settings los convierte en pestaña.',
 }

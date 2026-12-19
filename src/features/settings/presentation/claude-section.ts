@@ -1,13 +1,16 @@
 import type { Words } from '../../../shared/i18n'
-import { shortTokens } from '../../../shared/i18n/tokens'
+import { shareOfTokens } from '../../../shared/i18n/tokens'
 import { compactWindows, LISTS, SWITCHES } from '../domain/claude'
 import type { ClaudeSettings, ListKey, SwitchKey } from '../domain/claude'
 import type { Choice, Row, Section } from './sections'
 
 const COMPACTION: readonly SwitchKey[] = ['autoCompact', 'idleCompaction']
 
+/** The context of the session: its whole window, and where auto-compact runs in it. */
+export type ContextSize = { window: number; compactAt: number | null }
+
 /** The settings of Claude Code itself; a row it does not have here is left out. */
-export const claudeSection = ({ rows, compactWindow }: ClaudeSettings, contextWindow: number, words: Words): Section => {
+export const claudeSection = ({ rows, compactWindow }: ClaudeSettings, { window, compactAt }: ContextSize, words: Words): Section => {
   const held = (key: string) => rows.find(row => row.key === key)
   const switches = (keys: readonly SwitchKey[]): Choice[] =>
     keys.flatMap(key => {
@@ -29,7 +32,7 @@ export const claudeSection = ({ rows, compactWindow }: ClaudeSettings, contextWi
   })
   const size = (tokens: number | null): Choice => ({
     key: `claude-window-${tokens ?? 'auto'}`,
-    label: tokens === null ? words.automatic : shortTokens(tokens),
+    label: tokens === null ? words.automatic : shareOfTokens(tokens, window),
     isChosen: compactWindow === tokens,
     target: { of: 'window', tokens },
   })
@@ -40,7 +43,9 @@ export const claudeSection = ({ rows, compactWindow }: ClaudeSettings, contextWi
     {
       title: words.compactWindow,
       kind: 'one',
-      choices: isCompacting ? [size(null), ...compactWindows(contextWindow, compactWindow).map(size)] : [],
+      choices: isCompacting ? [size(null), ...compactWindows(window, compactWindow).map(size)] : [],
+      // Claude Code compacts a little before the window chosen is full.
+      ...(compactAt === null ? {} : { note: `${words.autoCompactAt} ${shareOfTokens(compactAt, window)}` }),
     },
     ...LISTS.map(list),
     { title: words.behaviour, kind: 'many', choices: switches(SWITCHES.filter(key => !COMPACTION.includes(key))) },
