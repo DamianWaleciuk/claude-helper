@@ -12,6 +12,13 @@ export const countdown = (ms: number): string => {
   return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`
 }
 
+/** Time passed, in whole minutes; the hours go on over a day. */
+export const duration = (ms: number): string => {
+  const total = Math.max(0, Math.floor(ms / MINUTE))
+  const hours = Math.floor(total / 60)
+  return hours > 0 ? `${hours}h ${total % 60}m` : `${total}m`
+}
+
 /** The local day as `2026-01-31`, which also sorts by time. */
 export const dayOf = (now: number): string => {
   const date = new Date(now)

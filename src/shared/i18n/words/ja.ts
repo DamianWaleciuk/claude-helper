@@ -4,6 +4,7 @@ export const ja: Words = {
   context: 'コンテキスト',
   session: 'セッション',
   weekly: '週間',
+  duration: '経過時間',
   agents: 'エージェント',
   agent: 'エージェント',
   limits: '上限',

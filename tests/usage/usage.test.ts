@@ -21,7 +21,7 @@ const CONTEXT = { tokens: 45_000, window: 200_000, percent: 23, compactAt: 167_0
 const limit = (percent: number, resetsAt: number) => ({ kind: 'five_hour', percent, resetsAt })
 const INPUT = {
   limits: { takenAt: 1, windows: [limit(80, NOW + HOUR)] },
-  context: CONTEXT, agents: [], models: [], now: NOW, settings: DEFAULT_SETTINGS, words: wordsIn('en'),
+  context: CONTEXT, agents: [], models: [], now: NOW, elapsed: null, settings: DEFAULT_SETTINGS, words: wordsIn('en'),
 }
 const agent = (id: string, percent: number, isActive = true) => ({
   id, name: id, isActive, context: { tokens: percent * 2000, window: 200_000, percent, compactAt: null },
@@ -64,17 +64,23 @@ test('in the apps a bar is one picture, cut where the fill ends', () => {
   expect(barPicture(bar(10, 50, 20)).source).toMatch(/<rect x="(4\d|5\d|8\d)\.\d" width="5"/)
 })
 
-test('everything stays on one line: bars, then labels, then details give way', () => {
+test('as the window narrows: shorter bars, then the names over them, then more rows', () => {
   const list = meters(INPUT)
   const at = (columns: number) => layoutOf(list, columns, false, LOOK)
-  expect(at(200)).toMatchObject({ cells: 24, isShort: false, hasDetails: true })
+  expect(at(200)).toMatchObject({ names: 'beside', cells: 24 })
   expect(at(50).cells).toBeLessThan(24)
-  expect(at(32)).toMatchObject({ isShort: false, hasDetails: true })
-  expect(at(28)).toMatchObject({ isShort: true, hasDetails: true })
-  expect(at(22)).toMatchObject({ isShort: true, hasDetails: false })
-  for (let columns = 1; columns <= 200; columns += 1) expect(at(columns).isStacked).toBe(false)
+  expect(at(32).names).toBe('beside')
+  expect(at(28)).toMatchObject({ names: 'above', cells: 13 })
+  // With two rows of two, the names stay over the bars; with one in a row they go back beside.
+  const four = [...list, ...list]
+  for (let columns = 18; columns <= 33; columns += 1) {
+    const { names, cells } = layoutOf(four, columns, false, LOOK)
+    expect(names).toBe('grid')
+    expect(2 * cells + 2).toBeLessThanOrEqual(columns)
+  }
+  expect(layoutOf(four, 17, false, LOOK).names).toBe('stacked')
   // A narrow column beside the chat has the height for a row each.
-  expect(layoutOf(list, 20, true, LOOK)).toMatchObject({ isStacked: true, labelWidth: 7 })
+  expect(layoutOf(list, 15, true, LOOK)).toMatchObject({ names: 'stacked', labelWidth: 7 })
 })
 
 test('the context warns by what is left to auto-compact', () => {
@@ -101,6 +107,14 @@ test('agents: the fullest beside the session, the viewed one in its place', () =
   expect(viewed.length).toBe(2)
 })
 
+test('the time of the session is last, without a bar, and stays where details go', () => {
+  const list = meters({ ...INPUT, elapsed: 65 * 60_000 })
+  expect(list.at(-1)).toMatchObject({ label: 'Time', percent: null, detail: '1h 5m' })
+  expect(terminalLine(list, 200, LOOK)).toMatch(/ │ Time 1h 5m$/)
+  expect(meters({ ...INPUT, elapsed: 0, settings: { ...DEFAULT_SETTINGS, hasDetails: false } }).at(-1)?.detail).toBe('0m')
+  expect(meters({ ...INPUT, elapsed: 0, settings: { ...DEFAULT_SETTINGS, hidden: ['duration'] } }).length).toBe(2)
+})
+
 test('the terminal row shortens to what fits', () => {
   const plain = (columns: number) => terminalLine(meters(INPUT), columns, LOOK).replace(/\x1b\[[\d;]+m/g, '')
   for (const columns of [120, 80, 60, 40]) expect(plain(columns).length <= columns).toBe(true)
@@ -124,7 +138,7 @@ test('the settings change what the bars tell and how', () => {
   expect(list.map(m => [m.label, m.detail, m.marker])).toEqual([['Context', '', null], ['Session', '', null]])
 
   const look = lookOf({ ...settings, percentage: 'remaining', labels: 'short', barWidth: 'wide', colors: 'blue' })
-  expect(layoutOf(list, 200, false, look)).toMatchObject({ cells: 40, isShort: true })
+  expect(layoutOf(list, 200, false, look)).toMatchObject({ names: 'beside', cells: 40 })
   const plain = terminalLine(list, 200, look).replace(/\x1b\[[\d;]+m/g, '')
   expect(plain).toMatch(/^ctx +77% +│ 5h +20% +$/)
   const left = barPicture({ percent: 80, heat: 0.5, marker: 90, cells: 20, ...look })

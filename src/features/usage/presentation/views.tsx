@@ -3,6 +3,7 @@ import type { On } from 'claude-code'
 import { PANES, togglePane } from '../../../shared/panes'
 import type { PaneName } from '../../../shared/panes'
 import { readSettings } from '../../../shared/settings/state'
+import { RULE } from '../../../shared/theme/colors'
 import { PLUGIN, readBand } from '../../navigation/api'
 import { drawMeters } from './meters-row'
 import { readView } from './read-view'
@@ -50,7 +51,7 @@ export const registerUsageViews = (on: On): void => {
 
     const band = await readBand($)
     const at = band.indexOf(PLUGIN)
-    const rule = <Box width="100%" height={RULE_HEIGHT} flexShrink={0} backgroundColor="promptBorder" />
+    const rule = <Box width="100%" height={RULE_HEIGHT} flexShrink={0} backgroundColor={RULE} />
     const row = (
       <Box flexWrap="nowrap" justifyContent="space-between" alignItems="flex-start" columnGap={1}>
         {bars}

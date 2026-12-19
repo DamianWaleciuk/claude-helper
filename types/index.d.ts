@@ -2,7 +2,7 @@
 // kept in $.state are declared here and their owners re-export them.
 
 // Shared: settings
-export type HelperMeterId = 'context' | 'agents' | 'session' | 'weekly' | 'models'
+export type HelperMeterId = 'context' | 'agents' | 'session' | 'weekly' | 'models' | 'duration'
 export type HelperSettings = {
   language: 'en' | 'pl' | 'de' | 'es' | 'fr' | 'ja' | 'pt'
   resetFormat: 'countdown' | 'clock'
@@ -68,6 +68,8 @@ declare module 'claude-code' {
       usageAgents: Shaped<UsageAgent[]>
       usageAccount: Shaped<UsageAccount | null>
       usageNow: number
+      /** How long the session lasts, to the minute; null before the first reading. */
+      usageElapsed: number | null
       statsSession: Shaped<StatsTokens>
     }
   }

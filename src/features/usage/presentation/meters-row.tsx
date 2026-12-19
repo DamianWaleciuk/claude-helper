@@ -3,7 +3,7 @@ import type { Elements, RenderElement, RenderSurface } from 'claude-code'
 import { textWidth } from '../../../shared/text-width'
 import { barPicture, barRuns } from './bar'
 import type { Bar } from './bar'
-import { COLUMN_GAP, layoutOf } from './layout'
+import { COLUMN_GAP, layoutOf, nameOf, widthAbove } from './layout'
 import type { Look } from './look'
 import type { Meter } from './meters'
 import { smallText } from './small-text'
@@ -37,33 +37,41 @@ export function drawMeters(parts: Parts, { list, look, waiting, columns, canStac
   const { Box, Text } = parts
   // On the terminal's grid a width is whole cells.
   const isWhole = surface === 'terminal'
-  const { isStacked, cells, isShort, hasDetails, labelWidth } = layoutOf(list, columns, canStack, look)
+  const { names, cells, labelWidth } = layoutOf(list, columns, canStack, look)
+  const isStacked = names === 'stacked'
+  const isGrid = names === 'grid'
+  const isAbove = names === 'above' || isGrid
+
+  const reading = (m: Meter): RenderElement => (
+    <Box
+      flexDirection="column"
+      flexWrap="nowrap"
+      flexShrink={0}
+      alignItems="center"
+      {...(isAbove ? { width: isGrid ? cells : widthAbove(m, cells, look) } : m.percent === null ? {} : { width: Math.max(cells, textWidth(m.detail)) })}
+    >
+      {isAbove && <Text wrap="truncate-end">{nameOf(m, look)}</Text>}
+      {m.percent !== null && drawBar(parts, isWhole, nameOf(m, look), { percent: m.percent, heat: m.heat, marker: m.marker, cells, ...look })}
+      {/* Small under a bar; alone it stands where the bar would. */}
+      {m.detail !== '' && (m.percent === null ? <Text tabular>{m.detail}</Text> : smallText(parts, surface, m.detail))}
+    </Box>
+  )
 
   return (
     <Box
       flexDirection={isStacked ? 'column' : 'row'}
-      flexWrap="nowrap"
+      flexWrap={isGrid ? 'wrap' : 'nowrap'}
       overflow="hidden"
       columnGap={COLUMN_GAP}
       rowGap={isWhole ? 0 : 'xs'}
     >
       {list.length === 0 && <Text dimColor>{waiting}</Text>}
-      {list.map(m => (
+      {list.map(m => isAbove ? reading(m) : (
         <Box columnGap={1} alignItems="flex-start" flexWrap="nowrap" flexShrink={0}>
           <Box flexShrink={0} {...(isStacked ? { width: labelWidth } : {})}>
-            <Text wrap="truncate-end">{isShort ? m.short : m.label}</Text>
+            <Text wrap="truncate-end">{nameOf(m, look)}</Text>
           </Box>
-          <Box
-            flexDirection="column"
-            flexWrap="nowrap"
-            flexShrink={0}
-            alignItems="center"
-            width={Math.max(m.percent === null ? 0 : cells, hasDetails ? textWidth(m.detail) : 0)}
-          >
-            {m.percent !== null &&
-              drawBar(parts, isWhole, isShort ? m.short : m.label, { percent: m.percent, heat: m.heat, marker: m.marker, cells, ...look })}
-            {hasDetails && m.detail !== '' && smallText(parts, surface, m.detail)}
-          </Box>
+          {reading(m)}
         </Box>
       ))}
     </Box>

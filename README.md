@@ -77,6 +77,7 @@ There is nothing to set up: the bars are there when the next session starts.
 | **Session** | How much of the 5-hour limit is used, and the time to its reset. |
 | **Week** | The same for the weekly limit. |
 | **Fable** | The weekly limit of a single model, only if your account has one. |
+| **Time** | How long the session has lasted, in hours and minutes. A resumed session counts from its first start, and `/clear` starts over. |
 
 <div align="center">
 
@@ -88,7 +89,7 @@ From 80% a limit turns red little by little, and from 90% it is red; the setting
 
 ## 💻 Where it runs
 
-Everything fits on one line. As the window gets narrower, the bars shrink first, then the names are shortened.
+Everything fits on one line. As the window gets narrower, the bars shrink first. Then the names move above the bars, and in a very narrow window the bars take more than one row. In the terminal, which has one line for them, the names are shortened instead.
 
 ### Terminal
 

@@ -18,7 +18,7 @@ export const CHOICES: { readonly [K in ChoiceKey]: readonly Settings[K][] } = {
   place: ['band', 'tab'],
 }
 
-export const METER_IDS: readonly MeterId[] = ['context', 'agents', 'session', 'weekly', 'models']
+export const METER_IDS: readonly MeterId[] = ['context', 'agents', 'session', 'weekly', 'models', 'duration']
 
 /** From which percentage used a bar begins to turn red, and from which it is red. */
 export const THRESHOLDS: Readonly<Record<Settings['warnings'], { warning: number; error: number }>> = {

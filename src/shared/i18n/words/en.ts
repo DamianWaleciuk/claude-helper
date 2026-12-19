@@ -2,6 +2,7 @@ export const en = {
   context: 'Context',
   session: 'Session',
   weekly: 'Week',
+  duration: 'Time',
   agents: 'Agents',
   agent: 'Agent',
   limits: 'Limits',

@@ -79,6 +79,7 @@ export async function openHost(surface: RenderSurface, first: Figures, settings:
       model: async () => 'claude-opus-5-5',
       surfaces: async () => [surface],
       usage: async () => ({
+        startedAt: START - 48 * MINUTE,
         context: { ...contextOf(figures.tokens), breakdown: { autoCompactThreshold: COMPACT_AT } },
         rateLimits: [],
         cost: { usd: 1.87 },

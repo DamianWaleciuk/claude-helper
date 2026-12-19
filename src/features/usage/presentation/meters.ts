@@ -3,7 +3,7 @@ import { LANGUAGES } from '../../../shared/i18n/languages'
 import { shortTokens } from '../../../shared/i18n/tokens'
 import { THRESHOLDS } from '../../../shared/settings/settings'
 import type { Settings } from '../../../shared/settings/settings'
-import { countdown, dayOf } from '../../../shared/time'
+import { countdown, dayOf, duration } from '../../../shared/time'
 import { SESSION_LIMIT, WEEKLY_LIMIT } from '../constants'
 import { contextHeat, fullest, heatOf, percentOf } from '../domain/usage'
 import type { Agent, Context, Heat, Limits, LimitWindow, ModelLimit } from '../domain/usage'
@@ -26,6 +26,8 @@ export type MetersInput = {
   agents: readonly Agent[]
   models: readonly ModelLimit[]
   now: number
+  /** How long the session lasts. */
+  elapsed: number | null
   settings: Settings
   words: Words
   /** The agent whose transcript is on screen. */
@@ -42,8 +44,8 @@ const resetText = (resetsAt: number, now: number, { resetFormat, language }: Set
   })
 }
 
-/** The context first, then the limits. */
-export const meters = ({ limits, context, agents, models, now, settings, words, agentId }: MetersInput): Meter[] => {
+/** The context first, then the limits, and the time of the session last. */
+export const meters = ({ limits, context, agents, models, now, elapsed, settings, words, agentId }: MetersInput): Meter[] => {
   const out: Meter[] = []
   const thresholds = THRESHOLDS[settings.warnings]
   const isShown = (id: Settings['hidden'][number]) => !settings.hidden.includes(id)
@@ -89,5 +91,7 @@ export const meters = ({ limits, context, agents, models, now, settings, words, 
     if (w && isShown(id)) out.push(limitMeter(words[id], short, w))
   }
   if (isShown('models')) out.push(...models.map(one => limitMeter(one.label, one.label.slice(0, 2), one)))
+  if (elapsed !== null && isShown('duration'))
+    out.push({ label: words.duration, short: words.duration, percent: null, heat: 0, marker: null, detail: duration(elapsed) })
   return out
 }

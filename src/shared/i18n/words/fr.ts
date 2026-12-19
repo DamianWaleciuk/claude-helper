@@ -4,6 +4,7 @@ export const fr: Words = {
   context: 'Contexte',
   session: 'Session',
   weekly: 'Semaine',
+  duration: 'Durée',
   agents: 'Agents',
   agent: 'Agent',
   limits: 'Limites',

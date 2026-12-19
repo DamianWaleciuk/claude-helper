@@ -5,7 +5,7 @@ import type { Account } from '../domain/account'
 import type { Limits } from '../domain/usage'
 import { askClaude } from './ask-claude'
 import { toAgent, toContext, toWindows } from './mappers'
-import { changeLimits, readUsage, writeAccount, writeAgents, writeContext, writeNow } from './state'
+import { changeLimits, readUsage, writeAccount, writeAgents, writeContext, writeElapsed, writeNow } from './state'
 
 // Change the suffix when the shape of the value changes.
 const STORE_KEY = 'usage-limits-1'
@@ -20,6 +20,7 @@ export function enginePorts($: EngineInterface): UsagePorts {
       const usage = await $.session.usage()
       const windows = toWindows(usage.rateLimits)
       return {
+        startedAt: usage.startedAt,
         context: toContext(usage.context),
         limits: windows.length > 0 ? { takenAt: 0, windows } : null,
       }
@@ -51,6 +52,7 @@ export function enginePorts($: EngineInterface): UsagePorts {
       context: async () => (await readUsage($)).context,
       setAccount: account => writeAccount($, account),
       setNow: now => writeNow($, now),
+      setElapsed: elapsed => writeElapsed($, elapsed),
       setContext: context => writeContext($, context),
       setAgents: agents => writeAgents($, agents),
       updateLimits: change => changeLimits($, change),

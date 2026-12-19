@@ -6,8 +6,8 @@ export type MeasuredContext = Omit<Context, 'compactAt'>
 /** What the use cases need from outside; implemented in infrastructure. */
 export type UsagePorts = {
   now: () => Promise<number>
-  /** The session's current figures, the limits with an unknown age. */
-  measure: () => Promise<{ context: MeasuredContext; limits: Limits | null }>
+  /** The session's start and current figures, the limits with an unknown age. */
+  measure: () => Promise<{ startedAt: number; context: MeasuredContext; limits: Limits | null }>
   /** Where auto-compact runs, in tokens. Counted over the whole context, so not for every tick. */
   compactAt: () => Promise<number | null>
   agents: () => Promise<Agent[]>
@@ -29,6 +29,7 @@ export type UsagePorts = {
   view: {
     context: () => Promise<Context | null>
     setNow: (now: number) => Promise<void>
+    setElapsed: (elapsed: number) => Promise<void>
     setContext: (context: Context) => Promise<void>
     setAgents: (agents: Agent[]) => Promise<void>
     setAccount: (account: Account | null) => Promise<void>

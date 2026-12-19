@@ -32,6 +32,9 @@ export const COMPACT_LINE = { core: '#ff4040', edge: '#10131a', onUsed: '#a00018
 /** Faint text in a picture, which knows nothing of the theme: reads on light and on dark. */
 export const FAINT = '#868691'
 
+/** The line between plugins: a grey as the frames have, see-through, so that it shows on light and on dark. The theme's `promptBorder` can be the colour of the ground. */
+export const RULE = '#7f7f7f4d'
+
 export const PALETTES = {
   green: { ok: tone('#4cc38a'), warning: AMBER, error: RED },
   blue: { ok: tone('#5aa9ff'), warning: AMBER, error: RED },

@@ -13,6 +13,7 @@ const contextAtom = atom({ plugin: 'session-helper', key: 'usageContext' } as co
 const agentsAtom = atom({ plugin: 'session-helper', key: 'usageAgents' } as const, [], { shape: 'agents-1' })
 const accountAtom = atom({ plugin: 'session-helper', key: 'usageAccount' } as const, null, { shape: 'account-1' })
 const nowAtom = atom({ plugin: 'session-helper', key: 'usageNow' } as const, 0)
+const elapsedAtom = atom({ plugin: 'session-helper', key: 'usageElapsed' } as const, null)
 
 const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -26,11 +27,16 @@ export async function readUsage($: EngineInterface) {
     /** None where the account has no limit of its own for a model. */
     models: account?.models ?? [],
     now: await read($, nowAtom),
+    elapsed: await read($, elapsedAtom),
   }
 }
 
 export async function writeNow($: EngineInterface, now: number): Promise<void> {
   if ((await read($, nowAtom)) !== now) await update($, nowAtom, () => now)
+}
+
+export async function writeElapsed($: EngineInterface, elapsed: number): Promise<void> {
+  if ((await read($, elapsedAtom)) !== elapsed) await update($, elapsedAtom, () => elapsed)
 }
 
 export async function writeContext($: EngineInterface, context: Context): Promise<void> {

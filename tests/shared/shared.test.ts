@@ -5,7 +5,7 @@ import { LANGUAGE_CODES, readLanguage } from '../../src/shared/i18n/languages'
 import { shortTokens } from '../../src/shared/i18n/tokens'
 import { DEFAULT_SETTINGS, parseSettings, toggleMeter } from '../../src/shared/settings/settings'
 import { PALETTES, toneAt } from '../../src/shared/theme/colors'
-import { countdown, HOUR } from '../../src/shared/time'
+import { countdown, duration, HOUR } from '../../src/shared/time'
 
 const luminance = (hex: string) => {
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map(i => {
@@ -26,6 +26,7 @@ test('durations and tokens', () => {
   expect(countdown(30_000)).toBe('1m')
   expect(countdown(HOUR)).toBe('1h 0m')
   expect(countdown(76 * HOUR)).toBe('3d 4h')
+  expect([0, 59_999, 60_000, HOUR + 5 * 60_000, 26 * HOUR].map(duration)).toEqual(['0m', '0m', '1m', '1h 5m', '26h 0m'])
   expect([999, 45_000, 999_600, 1_250_000].map(shortTokens)).toEqual(['999', '45k', '1M', '1.3M'])
 })
 

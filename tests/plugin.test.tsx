@@ -1,11 +1,12 @@
 import type { On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
+  import { RULE } from '../src/shared/theme/colors'
 
 const NOW = Date.parse('2026-01-10T12:00:00Z')
 const HOUR = 3_600_000
 const iso = (ms: number) => new Date(ms).toISOString()
 const USAGE = {
-  startedAt: NOW,
+  startedAt: NOW - 65 * 60_000 - 30_000,
   context: { tokens: 45_000, window: 200_000, percent: 23, breakdown: { autoCompactThreshold: 167_000 } },
   rateLimits: [
     { kind: 'five_hour', percentUsed: 80, resetsAt: iso(NOW + 2 * HOUR) },
@@ -106,7 +107,7 @@ test('the panel: percentages, agents, and a countdown, on every surface', async 
 })
 
 test('the terminal keeps the own status line and opens no panel', async ($, on) => {
-  const { opened } = engine(on)
+  const { clock, opened } = engine(on)
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     const text = e.component === 'StatusLine' ? (e.props.text ?? '') : ''
@@ -122,7 +123,13 @@ test('the terminal keeps the own status line and opens no panel', async ($, on) 
   const text = (await full.find({ type: 'Text' }))?.text ?? ''
   expect(text.startsWith('mine\nContext')).toBe(true)
   expect(text).toContain('Agents')
+  expect(text.endsWith('Time 1h 5m')).toBe(true)
   await full.unmount()
+  // It counts from the start of the session, not by the minutes of the clock.
+  await clock.advance(30_000)
+  const later = await $.ui.mount(line(5))
+  expect((await later.find({ type: 'Text' }))?.text.endsWith('Time 1h 6m')).toBe(true)
+  await later.unmount()
   const low = await $.ui.mount(line(1))
   expect((await low.find({ type: 'Text' }))?.text).toBe('mine')
   await low.unmount()
@@ -300,7 +307,7 @@ test('in VS Code the limits are in the band, under other plugins, and move', asy
   // A line to each neighbour.
   await clock.advance(2_000)
   const between = await $.ui.mount({ plugin: 'session-helper', component: 'AbovePrompt', surface: 'vscode', props: bandProps } as const)
-  expect((await drawn(between)).split('"promptBorder"').length - 1).toBe(2)
+  expect((await drawn(between)).split(`"${RULE}"`).length - 1).toBe(2)
   await between.unmount()
   await settings.press({ key: 'place-tab' })
   expect(opened.at(-1)).toBe('usage')
