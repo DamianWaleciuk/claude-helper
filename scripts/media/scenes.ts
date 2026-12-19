@@ -109,14 +109,14 @@ const panel = async (): Promise<Scene> => {
   ]
   const press = presser([[5_800, 'open-stats'], [11_200, 'open-stats']])
   return {
-    path: 'media/panel.gif', width: 860, height: 600, lengthMs: 21_500,
+    path: 'media/panel.gif', width: 860, height: 800, lengthMs: 21_500,
     async draw(ms) {
       await host.show({ ...BUSY, tokens: between(118_000, 149_000, ease(ms, 500, 4_200), 1000), session: between(64, 71, ease(ms, 500, 4_200)) }, ms)
       const columns = between(PANEL_COLUMNS, NARROW.columns, ease(ms, NARROW.from, NARROW.at) - ease(ms, NARROW.until, NARROW.to))
       const bars = () => host.draw('AbovePrompt', { bodyColumns: columns, hasSurvey: false })
       const pointer = await press(ms, host, bars)
       const stats = host.panes.has('stats') ? framed('Statistics', drawApp(await host.draw('Pane', pane(PANEL_COLUMNS), 'stats'))) : ''
-      return `<div class="panel" style="height:600px;width:${860 - (PANEL_COLUMNS - columns) * COLUMN}px"><div class="tab">Claude Code</div><div class="talk">${shownOf(talk, ms)}</div>${stats}<div class="band">${drawApp(await bars(), pointer)}</div><div class="ask faint">Ask Claude…</div></div>`
+      return `<div class="panel" style="height:800px;width:${860 - (PANEL_COLUMNS - columns) * COLUMN}px"><div class="tab">Claude Code</div><div class="talk">${shownOf(talk, ms)}</div>${stats}<div class="band">${drawApp(await bars(), pointer)}</div><div class="ask faint">Ask Claude…</div></div>`
     },
   }
 }

@@ -1,25 +1,28 @@
-import type { On } from 'claude-code'
+import type { On, RenderChildren } from 'claude-code'
 
+import { drawCard, drawColumns, insideOf } from '../../../shared/card'
 import { wordsIn } from '../../../shared/i18n'
-import { shortTokens } from '../../../shared/i18n/tokens'
 import { PANES } from '../../../shared/panes'
 import { readSettings } from '../../../shared/settings/state'
-import { DAY, dayOf } from '../../../shared/time'
+import { dayOf } from '../../../shared/time'
 import { AGENTS_SHOWN, paceOf, readUsage, SESSION_LIMIT, WEEKLY_LIMIT } from '../../usage/api'
-import { NO_TOKENS, sumSince } from '../domain/tokens'
+import { monthOf, monthsUntil, sumOfMonth } from '../domain/tokens'
 import { readTokens } from '../infrastructure/engine'
+import { chooseMonth, readMonth } from '../infrastructure/month'
 import { amountLine, compactLine, paceLine } from './lines'
-
-const NAME_WIDTH = 16
-const COUNT_WIDTH = 12
+import { costTable, isFitting, monthName, monthTable, savedTable, usedTable } from './table'
+import { drawTable } from './table-view'
 
 export const registerStatsView = (on: On): void => {
   on('ui.render', { component: 'Pane', requestId: PANES.stats }, async ($, e) => {
-    const words = wordsIn((await readSettings($)).language)
+    const { language, isTrimming } = await readSettings($)
+    const words = wordsIn(language)
     const { context, limits, agents, plan, models, now } = await readUsage($)
     const { session, days } = await readTokens($)
     const { cost } = await $.session.usage()
-    const { Box, Text } = $.ui.resolve(e)
+    const parts = $.ui.resolve(e)
+    const { Box, Button, Text } = parts
+    const isTerminal = e.surface === 'terminal'
 
     const active = agents.filter(agent => agent.isActive).slice(0, AGENTS_SHOWN)
     const windows = [
@@ -31,46 +34,62 @@ export const registerStatsView = (on: On): void => {
       const pace = window ? paceOf(window, length, now) : null
       return pace ? [{ label, text: paceLine(pace, now, words), isWarning: pace.kind === 'runsOut' }] : []
     })
-    const counts = [
-      { label: words.thisSession, tokens: session },
-      { label: words.today, tokens: days[dayOf(now)] ?? NO_TOKENS },
-      { label: words.lastDays, tokens: sumSince(days, dayOf(now - 6 * DAY)) },
-    ]
-    const row = (label: string, cells: string[], isHead: boolean) => (
-      <Box flexWrap="nowrap">
-        <Box width={NAME_WIDTH} flexShrink={0}><Text bold={isHead}>{label}</Text></Box>
-        {cells.map(cell => (
-          <Box width={COUNT_WIDTH} flexShrink={0}><Text tabular dimColor={isHead}>{cell}</Text></Box>
-        ))}
-      </Box>
+
+    const months = monthsUntil(days, monthOf(dayOf(now)))
+    const chosen = await readMonth($)
+    const at = chosen !== null && months.includes(chosen) ? months.indexOf(chosen) : months.length - 1
+    const month = months[at] ?? ''
+    /** A step to another month; with none there it stays, dim, so that nothing moves. */
+    const step = (key: string, sign: string, to: string | undefined) => (
+      <Button key={key} plain label={sign} dimColor={to === undefined} onPress={() => (to === undefined ? undefined : chooseMonth($, to))} />
     )
 
-    return (
-      <Box flexDirection="column" rowGap={1}>
-        {context && (
-          <Box flexDirection="column">
-            <Text bold>{words.context}</Text>
-            <Text tabular>{`${amountLine(context)} · ${compactLine(context, words)}`}</Text>
-            {active.map(agent => <Text dimColor wrap="truncate-end">{`${amountLine(agent.context)} · ${agent.name}`}</Text>)}
-          </Box>
-        )}
-        {paces.length > 0 && (
-          <Box flexDirection="column">
-            <Text bold>{words.pace}</Text>
-            {paces.map(({ label, text, isWarning }) => (
-              <Text tabular {...(isWarning ? { color: 'error' } : {})}>{`${label}: ${text}`}</Text>
-            ))}
-          </Box>
-        )}
-        <Box flexDirection="column">
-          {row(words.tokens, [words.input, words.output, words.cache], true)}
-          {counts.map(({ label, tokens }) =>
-            row(label, [tokens.input, tokens.output, tokens.cache].map(shortTokens), false),
-          )}
-        </Box>
-        {plan !== null && <Text>{`${words.plan}: ${plan.charAt(0).toUpperCase()}${plan.slice(1)}`}</Text>}
-        {cost && <Text tabular>{`${words.cost}: ≈ $${cost.usd.toFixed(2)} (${words.costNote})`}</Text>}
-      </Box>
-    )
+    const used = usedTable(session, days, now, words)
+    const saved = savedTable(session, days, now, words)
+    const inMonth = monthTable(sumOfMonth(days, month), at > 0 ? sumOfMonth(days, months[at - 1] ?? '') : null, words)
+    const costs = costTable(cost?.usd ?? null, days, now, words)
+    // Two columns wherever every table still is one in them, in the language chosen.
+    const half = insideOf(e.props.bodyColumns, isTerminal, true)
+    const isWide = [used, saved, inMonth, costs].every(table => isFitting(table, half))
+    const inside = isWide ? half : insideOf(e.props.bodyColumns, isTerminal, false)
+    const lines = (content: RenderChildren) => <Box flexDirection="column">{content}</Box>
+
+    const left = [
+      drawCard(parts, isTerminal, words.usedTokens, drawTable(parts, used, inside)),
+      ...(context
+        ? [drawCard(parts, isTerminal, words.context, lines([
+            <Text tabular>{`${amountLine(context)} · ${compactLine(context, words)}`}</Text>,
+            ...active.map(agent => <Text dimColor wrap="truncate-end">{`${amountLine(agent.context)} · ${agent.name}`}</Text>),
+          ]))]
+        : []),
+      ...(paces.length > 0
+        ? [drawCard(parts, isTerminal, words.pace, lines(paces.map(({ label, text, isWarning }) => (
+            <Text tabular {...(isWarning ? { color: 'error' } : {})}>{`${label}: ${text}`}</Text>
+          ))))]
+        : []),
+    ]
+    const right = [
+      drawCard(parts, isTerminal, words.savedTokens, [
+        drawTable(parts, saved, inside),
+        <Text dimColor>{isTrimming ? words.savedNote : words.savingOff}</Text>,
+      ]),
+      drawCard(
+        parts,
+        isTerminal,
+        <Box flexWrap="nowrap" columnGap={2}>
+          {step('month-before', '◀', months[at - 1])}
+          <Text bold>{monthName(month, language)}</Text>
+          {step('month-after', '▶', months[at + 1])}
+        </Box>,
+        drawTable(parts, inMonth, inside),
+      ),
+      drawCard(parts, isTerminal, words.planAndCost, [
+        plan !== null && <Text>{`${words.plan}: ${plan.charAt(0).toUpperCase()}${plan.slice(1)}`}</Text>,
+        drawTable(parts, costs, inside),
+        <Text dimColor>{words.costNote}</Text>,
+      ]),
+    ]
+
+    return drawColumns(parts, isWide, left, right)
   })
 }

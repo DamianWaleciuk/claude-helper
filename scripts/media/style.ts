@@ -5,7 +5,7 @@ export const CHAR = { width: 8, height: 17 } as const
 /** Pictures are taken at twice their size, so that they stay sharp on dense screens. */
 export const DENSITY = 2
 
-export const THEME: Readonly<Record<string, string>> = { promptBorder: '#45454f', error: '#ff7b7b' }
+export const THEME: Readonly<Record<string, string>> = { error: '#ff7b7b' }
 export const POINTER = { shape: 'M0 0V17L4 13.2L6.6 19.2L9.4 18L6.8 12.2H12.4Z', ring: 11 } as const
 
 const GROUND = '#1e1e26'

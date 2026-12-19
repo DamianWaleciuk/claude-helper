@@ -18,6 +18,8 @@ export type HelperSettings = {
   hasDetails: boolean
   /** The line where auto-compact starts. */
   hasCompactLine: boolean
+  /** Passed tests and progress are left out of what Claude reads. */
+  isTrimming: boolean
   /** How many other plugins stand under the limits in the band above the prompt of VS Code. */
   rowsBelow: number
 }
@@ -53,7 +55,8 @@ export type UsageContext = {
 export type UsageAgent = { id: string; name: string; isActive: boolean; context: UsageContext }
 
 // Feature: stats
-export type StatsTokens = { input: number; output: number; cache: number }
+/** `saved`: what trimmed outputs spared Claude, an estimate. `usd`: what all of it would cost at API prices, as Claude Code estimates it. */
+export type StatsTokens = { input: number; output: number; cache: number; saved: number; usd: number }
 
 declare module 'claude-code' {
   interface PluginState {
@@ -69,6 +72,10 @@ declare module 'claude-code' {
       /** How long the session lasts, to the minute; null before the first reading. */
       usageElapsed: number | null
       statsSession: Shaped<StatsTokens>
+      /** The month looked at, `2026-01`; null for the one it is. */
+      statsMonth: string | null
+      /** The cost of the session that is in the days already. */
+      statsCounted: number
     }
   }
 }

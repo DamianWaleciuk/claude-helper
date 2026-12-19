@@ -13,7 +13,7 @@ Context, limits and their resets, always in sight in Claude Code.
 
 ![A terminal with a row of bars under the prompt: the context fills up and turns from green to red, two agents come and go, and after the conversation is compacted the context is green again](media/terminal.gif)
 
-[Install](#-install) · [What you see](#-what-you-see) · [Where it runs](#-where-it-runs) · [Statistics](#-statistics) · [Settings](#%EF%B8%8F-settings) · [Commands](#-commands) · [Privacy](#-tokens-and-privacy) · [Development](#-development) · [License](#-license)
+[Install](#-install) · [What you see](#-what-you-see) · [Where it runs](#-where-it-runs) · [Statistics](#-statistics) · [Saving tokens](#-saving-tokens) · [Settings](#%EF%B8%8F-settings) · [Commands](#-commands) · [Privacy](#-tokens-and-privacy) · [Development](#-development) · [License](#-license)
 
 </div>
 
@@ -131,8 +131,45 @@ A small pane with the same bars. The statistics and the settings open with a com
 | --- | --- |
 | **Will it last?** | A forecast for each limit: whether it lasts until the reset or when it runs out, if you go on as you have since it began. |
 | **How long until auto-compact?** | The tokens left until then. |
-| **Where do the tokens go?** | Input, output and cache for this session, today and the last 7 days, counted since you installed the plugin. |
-| **What would it cost?** | An estimate for the session at API prices. On a subscription it is not a bill. |
+| **Where do the tokens go?** | Input, output and cache for this session, today, the last 7 and 30 days and as many days before them. |
+| **Which month took the most?** | The same for a whole month, beside the month before it; ◀ and ▶ go from one to another. |
+| **How much was saved?** | The tokens Claude was spared by [leaving out passed tests and progress](#-saving-tokens), at about 4 characters a token: today, in 7 and in 30 days, each beside the same time before, and by month. |
+| **What would it cost?** | An estimate at API prices for the session, today, 7 and 30 days, each beside the same time before, and by month. On a subscription it is not a bill. |
+
+Tokens and cost are counted from the day you install the plugin, so earlier months are not there.
+
+## ✂️ Saving tokens
+
+When Claude runs tests, a build or an installation, much of what comes back can be lines that say all is well. Session Helper takes those out before Claude reads them.
+
+**How it works**
+
+1. Claude runs a command, such as `npm test` or `cargo build`. Commands it runs to read something, such as `cat` or `git diff`, are left alone.
+2. The plugin takes out the lines it knows: passed tests, and the progress of builds and downloads. Failures, warnings, sums and every line it does not know stay word for word. A command that failed is passed on whole.
+3. Claude is told how many lines are missing, and gets them all by running the command again with `# full` at its end.
+
+It knows the output of Jest, Vitest, Mocha, Node.js, Bun, Deno, pytest, unittest, pip, Cargo, Nextest, Go, Gradle, Maven, .NET, GoogleTest, CTest, CMake, Ninja, Make, `configure`, Meson, Bazel, Flutter, Xcode, ScalaTest, PHPUnit, Composer, Docker and apt, also when Pixi, Turbo or Nx start them. The statistics show how much it has saved you. It is on from the start, and one click in the settings turns it off.
+
+**How much it saves**
+
+| Language | Commands | Shortened | Tokens before | Tokens after | Saved |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Kotlin** | 28 | 11 | 51,614 | 15,689 | **70%** |
+| **C and C++** | 120 | 68 | 218,368 | 72,221 | **67%** |
+| **Rust** | 30 | 19 | 33,730 | 11,896 | **65%** |
+| **Dart and Flutter** | 6 | 2 | 6,489 | 3,770 | **42%** |
+| **Java** | 17 | 10 | 29,670 | 18,452 | **38%** |
+| **Projects that use Pixi** | 34 | 6 | 30,877 | 21,422 | **31%** |
+| **TypeScript** | 19 | 2 | 15,027 | 11,044 | **27%** |
+| **Go** | 4 | 1 | 2,797 | 2,115 | **24%** |
+| **JavaScript** | 27 | 1 | 22,306 | 17,679 | **21%** |
+| **Python** | 14 | 4 | 8,589 | 6,777 | **21%** |
+| **PHP** | 17 | 7 | 33,940 | 26,844 | **21%** |
+| **C#** | 4 | 2 | 7,704 | 7,095 | **8%** |
+| **Scala** | 24 | 1 | 19,770 | 19,450 | **2%** |
+| Ruby, Elixir, Swift | 13 | 0 | 15,764 | 15,764 | 0% |
+
+The figures come from the public build logs of 58 well-known projects on GitHub, read on 20 December 2026: what Claude would read of each test, build and installation, with and without the plugin, at about 4 characters a token. They are about the output of these commands, not about your whole usage. `npm run savings` measures them again.
 
 ## ⚙️ Settings
 
@@ -146,7 +183,7 @@ A small pane with the same bars. The statistics and the settings open with a com
 
 | Group | What you can change |
 | --- | --- |
-| **General** | The language: English, Polish, German, Spanish, French, Japanese or Brazilian Portuguese. In VS Code, where the limits stand and in which order among other plugins. |
+| **General** | The language: English, Polish, German, Spanish, French, Japanese or Brazilian Portuguese. Whether to [save tokens](#-saving-tokens). In VS Code, the order of the limits among other plugins. |
 | **What is shown** | Which bars, with or without amounts and the auto-compact line, the percentage used or left, the time to a reset or its hour. |
 | **Look** | Four palettes, one of them safe for colour-blind eyes, the width of the bars, full or short names, and how early the colours warn. |
 | **Claude Code** | Settings of Claude Code itself: auto-compact and its window, the model, the default permissions, the answer style and a few switches. |
@@ -170,7 +207,7 @@ A small pane with the same bars. The statistics and the settings open with a com
 | **Tokens** | None are used. No model runs for this plugin. |
 | **Where the figures come from** | Claude Code itself. Every 5 minutes, once for all your windows, the plugin runs `claude -p /usage` in the background, which asks Anthropic for your limits, and `claude auth status`, which names your plan. |
 | **Your login** | The plugin never reads your login token. The answer about your account also holds your e-mail address; only the name of the plan is kept. |
-| **Stored** | On your computer only, in `~/.claude/plugins/store/`: the limits, the plan, tokens by day and your settings. Never prompts, answers or names of files. |
+| **Stored** | On your computer only, in `~/.claude/plugins/store/`: the limits, the plan, tokens by day and month, and your settings. Never prompts, answers or names of files. |
 
 ## 🔧 Development
 
@@ -179,6 +216,7 @@ npm install
 claude --plugin-dir .    # try it live; also writes the types the check needs
 npm run check            # types, validation and tests
 npm run media            # makes the pictures of this page again, with Chrome or Edge
+npm run savings          # measures the saved tokens again, from public logs read with gh
 ```
 
 The code is split by feature, with clean layers inside each. The architecture, how to add a feature and how versions are made are in [CLAUDE.md](CLAUDE.md).

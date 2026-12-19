@@ -37,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   percentage: 'used',
   hasDetails: true,
   hasCompactLine: true,
+  isTrimming: true,
   rowsBelow: 0,
 }
 
@@ -57,6 +58,7 @@ export const parseSettings = (saved: unknown): Settings => {
     percentage: choice('percentage'),
     hasDetails: from.hasDetails !== false,
     hasCompactLine: from.hasCompactLine !== false,
+    isTrimming: from.isTrimming !== false,
     rowsBelow: Number.isInteger(from.rowsBelow) ? Math.max(0, from.rowsBelow as number) : 0,
   }
 }

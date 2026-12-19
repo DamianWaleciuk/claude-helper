@@ -49,17 +49,21 @@ export async function openHost(surface: RenderSurface, first: Figures, settings:
   let now = START
   const hooks: Hook[] = []
   const ticks: (() => void)[] = []
-  const day = (back: number) => `2026-01-${12 - back}`
+  const day = (back: number) => `2026-01-${String(12 - back).padStart(2, '0')}`
   const store = new Map<string, unknown>([
     ['settings', settings],
-    ['tokens-1', Object.fromEntries([310_000, 240_000, 405_000, 180_000].map((input, back) => [day(back), { input, output: input / 4, cache: input * 22 }]))],
+    ['tokens-1', {
+      '2025-11': { input: 4_100_000, output: 1_000_000, cache: 92_000_000, saved: 0, usd: 96.4 },
+      '2025-12': { input: 6_300_000, output: 1_500_000, cache: 141_000_000, saved: 212_000, usd: 147 },
+      ...Object.fromEntries([310_000, 240_000, 405_000, 180_000, 520_000, 90_000, 260_000, 330_000, 150_000, 280_000].map((input, back) => [day(back), { input, output: input / 4, cache: input * 22, saved: input / 20, usd: input / 43_000 }])),
+    }],
   ])
   const config = CONFIG.map(row => ({ label: '', kind: 'choice', isLocked: false, ...row }))
   const panes = new Set<string>()
   const contextOf = (tokens: number) => ({ tokens, window: WINDOW, percent: Math.round((tokens / WINDOW) * 100) })
 
   const $ = {
-    held: new Map<string, unknown>([['statsSession', { input: 42_000, output: 11_000, cache: 960_000 }]]),
+    held: new Map<string, unknown>([['statsSession', { input: 42_000, output: 11_000, cache: 960_000, saved: 6_400, usd: 1.87 }]]),
     clock: { now: async () => now, every: (_: number, run: () => void) => void ticks.push(run) },
     env: { get: async () => undefined },
     store: { get: async (key: string) => store.get(key), set: async (key: string, value: unknown) => void store.set(key, value) },

@@ -84,6 +84,16 @@ export const sectionsOf = (settings: Settings, words: Words, { hasModels, isEdit
             target: own(() => ({ language })),
           })),
         },
+        {
+          title: words.saveTokens,
+          kind: 'many',
+          choices: [{
+            key: 'is-trimming',
+            label: words.trimming,
+            isChosen: settings.isTrimming,
+            target: own(held => ({ isTrimming: !held.isTrimming })),
+          }],
+        },
         ...places,
       ],
     },

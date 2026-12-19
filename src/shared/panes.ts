@@ -7,7 +7,7 @@ import { syncSettings } from './settings/state'
 export const PANES = { limits: 'usage', stats: 'stats', settings: 'settings' } as const
 export type PaneName = keyof typeof PANES
 
-const ROWS: Readonly<Record<PaneName, number>> = { limits: 2, stats: 14, settings: 32 }
+const ROWS: Readonly<Record<PaneName, number>> = { limits: 2, stats: 24, settings: 32 }
 
 /** Opens a pane; says whether it is drawn. `isAsked` is for one the person called for: it takes the keys. */
 export async function openPane($: EngineInterface, name: PaneName, isAsked: boolean): Promise<boolean> {

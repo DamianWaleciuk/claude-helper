@@ -5,6 +5,7 @@
   "scripts": {
     "prepare": "git config core.hooksPath scripts/hooks",
     "media": "tsx scripts/media/index.ts",
+    "savings": "tsx scripts/savings.ts",
     "version:sync": "tsx scripts/sync-version.ts",
     "check": "tsc -p . && tsc -p scripts && claude plugin validate . && claude plugin test ."
   },

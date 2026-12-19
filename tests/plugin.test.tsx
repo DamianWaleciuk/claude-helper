@@ -183,6 +183,57 @@ test('the statistics: auto-compact, pace, tokens and cost', async ($, on) => {
   }
 })
 
+test('the cost goes to the day once, less what a resumed session brought along', async ($, on) => {
+  const usage = { ...USAGE, cost: { usd: 5 } }
+  const { clock } = engine(on, {}, usage)
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  const turn = { answer: '', durationMs: 1, isAborted: false, reason: 'answer', usage: { input_tokens: 1, cache_creation_input_tokens: 0, output_tokens: 1, cache_read_input_tokens: 0, model: 'm' } } as const
+  usage.cost.usd = 5.75
+  await $.turn.complete({ ...turn, turnId: '1' })
+  await $.turn.complete({ ...turn, turnId: '2' })
+  const ui = await $.ui.mount({ ...pane('stats'), surface: 'vscode' })
+  expect(await drawn(ui)).toContain('"$5.75"')
+  // Today, 7 and 30 days, and the month.
+  expect((await drawn(ui)).split('"$0.75"').length - 1).toBe(4)
+  await ui.unmount()
+})
+
+test('tokens of every month: one steps back and forth, and what was spared is told', async ($, on) => {
+  const one = (input: number) => ({ input, output: 1, cache: 2, saved: input / 10 })
+  const days = { '2025-11': one(11_000), '2025-12-31': one(50_000), '2026-01-01': one(20_000), '2026-01-09': one(30_000) }
+  const { clock } = engine(on, { 'tokens-1': days })
+  on('tool.call', () => ({ result: { stdout: Array.from({ length: 100 }, (_, n) => `✓ adds the number ${n}`).join('\n'), stderr: '', interrupted: false } }) as never)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  await $.tool.call({ tool: 'Bash', command: 'npm test' })
+  for (const bodyColumns of [140, 40]) {
+    const { props, ...rest } = pane('stats')
+    const ui = await $.ui.mount({ ...rest, props: { ...props, bodyColumns }, surface: 'vscode' })
+    expect(await ui.find({ type: 'Text', text: /^January 2026$/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^Saved tokens$/ })).toBeDefined()
+    const isSaid = async (text: string) => (await drawn(ui)).includes(text)
+    // What the trimmed tests spared today, in this session too.
+    expect((await drawn(ui)).match(/\b4\d\d\b/g)?.length).toBeGreaterThanOrEqual(2)
+    // This month, and the one before, in which the last 7 days before the last 7 are too.
+    expect([await isSaid('50k'), await isSaid('100k')]).toEqual([true, true])
+    await ui.press({ key: 'month-after' })
+    expect(await ui.find({ type: 'Text', text: /^January 2026$/ })).toBeDefined()
+    await ui.press({ key: 'month-before' })
+    expect(await ui.find({ type: 'Text', text: /^December 2025$/ })).toBeDefined()
+    expect(await isSaid('11k')).toBe(true)
+    await ui.press({ key: 'month-before' })
+    await ui.press({ key: 'month-before' })
+    expect(await ui.find({ type: 'Text', text: /^November 2025$/ })).toBeDefined()
+    // Nothing was counted before it.
+    expect((await drawn(ui)).split('–').length).toBeGreaterThan(5)
+    await ui.press({ key: 'month-after' })
+    await ui.press({ key: 'month-after' })
+    await ui.unmount()
+  }
+})
+
 test('a new session shows the limits another one stored', async ($, on) => {
   const windows = [{ kind: 'five_hour', percent: 5, resetsAt: NOW + HOUR }]
   engine(on, { 'usage-limits-1': { takenAt: NOW - 1000, windows } }, { startedAt: NOW, context: { window: 200_000 }, rateLimits: [] }, [], { report: '' })
@@ -195,6 +246,7 @@ test('a new session shows the limits another one stored', async ($, on) => {
 test('in VS Code the limits are never a pane, whatever an older version saved or opened', async ($, on) => {
   const { clock, opened } = engine(on, { settings: { place: 'tab' } }, USAGE, ['vscode'])
   on('session.attach', (_, e) => ({ clientId: e.clientId }) as never)
+  // Open since before the update.
   opened.push('usage')
   await $.session.start({ cwd: '/', surface: null, isInteractive: true })
   await clock.settle()
