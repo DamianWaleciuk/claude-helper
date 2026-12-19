@@ -18,9 +18,7 @@ export type HelperSettings = {
   hasDetails: boolean
   /** The line where auto-compact starts. */
   hasCompactLine: boolean
-  /** In VS Code: in the band above the prompt, or as a tab over it. */
-  place: 'band' | 'tab'
-  /** How many other plugins stand under the limits in that band. */
+  /** How many other plugins stand under the limits in the band above the prompt of VS Code. */
   rowsBelow: number
 }
 

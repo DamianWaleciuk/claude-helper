@@ -5,7 +5,7 @@ export type Settings = HelperSettings
 export type MeterId = HelperMeterId
 
 /** The settings that are one of a few words. */
-export type ChoiceKey = 'resetFormat' | 'warnings' | 'percentage' | 'labels' | 'barWidth' | 'colors' | 'place'
+export type ChoiceKey = 'resetFormat' | 'warnings' | 'percentage' | 'labels' | 'barWidth' | 'colors'
 
 /** Their choices, in the order shown. */
 export const CHOICES: { readonly [K in ChoiceKey]: readonly Settings[K][] } = {
@@ -15,7 +15,6 @@ export const CHOICES: { readonly [K in ChoiceKey]: readonly Settings[K][] } = {
   labels: ['full', 'short'],
   barWidth: ['narrow', 'normal', 'wide'],
   colors: ['green', 'blue', 'violet', 'colorBlind'],
-  place: ['band', 'tab'],
 }
 
 export const METER_IDS: readonly MeterId[] = ['context', 'agents', 'session', 'weekly', 'models', 'duration']
@@ -38,7 +37,6 @@ export const DEFAULT_SETTINGS: Settings = {
   percentage: 'used',
   hasDetails: true,
   hasCompactLine: true,
-  place: 'band',
   rowsBelow: 0,
 }
 
@@ -59,7 +57,6 @@ export const parseSettings = (saved: unknown): Settings => {
     percentage: choice('percentage'),
     hasDetails: from.hasDetails !== false,
     hasCompactLine: from.hasCompactLine !== false,
-    place: choice('place'),
     rowsBelow: Number.isInteger(from.rowsBelow) ? Math.max(0, from.rowsBelow as number) : 0,
   }
 }

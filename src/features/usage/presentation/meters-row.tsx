@@ -8,6 +8,9 @@ import type { Look } from './look'
 import type { Meter } from './meters'
 import { smallText } from './small-text'
 
+/** Letters can be wider than the cells they are counted in, and `1h 10m` would break in two with room beside it. */
+const HARD_SPACE = '\u00a0'
+
 type Parts = Pick<Elements['terminal'], 'Box' | 'Text'> & Partial<Pick<Elements['vscode'], 'Svg'>>
 
 export type MetersRowProps = {
@@ -53,7 +56,7 @@ export function drawMeters(parts: Parts, { list, look, waiting, columns, canStac
       {isAbove && <Text wrap="truncate-end">{nameOf(m, look)}</Text>}
       {m.percent !== null && drawBar(parts, isWhole, nameOf(m, look), { percent: m.percent, heat: m.heat, marker: m.marker, cells, ...look })}
       {/* Small under a bar; alone it stands where the bar would. */}
-      {m.detail !== '' && (m.percent === null ? <Text tabular>{m.detail}</Text> : smallText(parts, surface, m.detail))}
+      {m.detail !== '' && (m.percent === null ? <Text tabular>{m.detail.replaceAll(' ', HARD_SPACE)}</Text> : smallText(parts, surface, m.detail))}
     </Box>
   )
 

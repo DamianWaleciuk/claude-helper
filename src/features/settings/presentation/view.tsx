@@ -1,7 +1,7 @@
 import type { On, RenderChildren } from 'claude-code'
 
 import { wordsIn } from '../../../shared/i18n'
-import { PANES, placeLimits, retitlePanes } from '../../../shared/panes'
+import { PANES, retitlePanes } from '../../../shared/panes'
 import { changeSettings, readSettings } from '../../../shared/settings/state'
 import { textWidth } from '../../../shared/text-width'
 import { PLUGIN, readBand } from '../../navigation/api'
@@ -35,10 +35,6 @@ export const registerSettings = (on: On): void => {
         const refusal = await setClaude($, target.key, target.value)
         if (refusal !== undefined) $.ui.toast(refusal)
         return
-      }
-      if (target.of === 'place') {
-        const { place } = await changeSettings($, () => ({ place: target.place }))
-        return placeLimits($, place)
       }
       const { language } = await changeSettings($, target.change)
       if (language !== settings.language) await retitlePanes($)

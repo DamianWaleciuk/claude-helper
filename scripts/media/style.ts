@@ -43,6 +43,7 @@ img{display:block;flex-shrink:0}
 code{font:12px Consolas,monospace;color:#b9b9c4}
 .band{margin:0 14px 8px;padding:8px 12px;border:1px solid #333;border-radius:6px;flex-shrink:0}
 .band .head{display:flex;gap:8px;margin:-2px 0 8px;padding-bottom:6px;border-bottom:1px solid #333;font-weight:600}
+.band .head{align-items:center}.band .head small{font-size:12px;font-weight:400;color:${FAINT}}
 .band .head i{margin-left:auto;font-style:normal;font-weight:400;color:${FAINT}}
 .ask{margin:0 14px 14px;border:1px solid #4a4a4a;border-radius:8px;padding:9px 12px;height:52px;background:#222;flex-shrink:0}
 

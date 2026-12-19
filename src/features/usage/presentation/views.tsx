@@ -2,7 +2,6 @@ import type { On } from 'claude-code'
 
 import { PANES, togglePane } from '../../../shared/panes'
 import type { PaneName } from '../../../shared/panes'
-import { readSettings } from '../../../shared/settings/state'
 import { RULE } from '../../../shared/theme/colors'
 import { PLUGIN, readBand } from '../../navigation/api'
 import { drawMeters } from './meters-row'
@@ -34,8 +33,7 @@ export const registerUsageViews = (on: On): void => {
 
   // VS Code: a row of the band above the prompt, which it shares with other plugins.
   on('ui.render', { component: 'AbovePrompt', surface: 'vscode' }, async ($, e, next) => {
-    const { place } = await readSettings($)
-    if (place !== 'band' || e.props.hasSurvey) return next(e)
+    if (e.props.hasSurvey) return next(e)
 
     const { list, look, words } = await readView($, e.props.view.agentId)
     const parts = $.ui.resolve(e)

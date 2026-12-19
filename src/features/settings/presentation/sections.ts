@@ -9,7 +9,6 @@ export type Target =
   | { of: 'plugin'; change: (held: Settings) => Partial<Settings> }
   | { of: 'claude'; key: string; value: string | boolean }
   | { of: 'window'; tokens: number | null }
-  | { of: 'place'; place: Settings['place'] }
 
 export type Choice = {
   key: string
@@ -60,28 +59,15 @@ export const sectionsOf = (settings: Settings, words: Words, { hasModels, isEdit
     const isPossible = to >= 0 && to < band.length
     return { key, label, isChosen: isPossible, target: own(() => (isPossible ? { rowsBelow: to } : {})) }
   }
-  const places: Row[] = isEditor
-    ? [
-        {
-          title: words.place,
-          kind: 'one',
-          choices: CHOICES.place.map(place => ({
-            key: `place-${place}`,
-            label: words[place],
-            isChosen: settings.place === place,
-            target: { of: 'place', place },
-          })),
-        } satisfies Row,
-        ...(settings.place === 'band' && band.includes(plugin) && band.length > 1
-          ? [{
-              title: words.order,
-              kind: 'do',
-              choices: [move('order-up', `▲ ${words.up}`, below + 1), move('order-down', `▼ ${words.down}`, below - 1)],
-              note: band.map(name => (name === plugin ? `[${words.limits}]` : name)).join(' → '),
-            } satisfies Row]
-          : []),
-      ]
-    : []
+  const places: Row[] =
+    isEditor && band.includes(plugin) && band.length > 1
+      ? [{
+          title: words.order,
+          kind: 'do',
+          choices: [move('order-up', `▲ ${words.up}`, below + 1), move('order-down', `▼ ${words.down}`, below - 1)],
+          note: band.map(name => (name === plugin ? `[${words.limits}]` : name)).join(' → '),
+        }]
+      : []
 
   return [
     {

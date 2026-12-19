@@ -33,8 +33,12 @@ const between = (a: number, b: number, way: number, step = 1) => Math.round((a +
 type Line = readonly [ms: number, html: string]
 const shownOf = (lines: readonly Line[], ms: number) => lines.filter(([from]) => from <= ms).map(([, html]) => html).join('')
 
-const COLUMNS = 112
-const ROWS = 19
+const COLUMNS = 126
+const ROWS = 21
+/** What is under the prompt: a status line of the person's own, then the bars, then the hints of Claude Code, all two cells in. */
+const INDENT = 2
+const OWN_STATUS = 'checkout │ main │ Opus 5.5'
+const HINT = '  <span class="accent">⏵⏵ auto mode on</span> <span class="faint">(shift+tab to cycle)</span>'
 const TITLE = '<div class="title"><i style="left:12px;background:#ff5f57"></i><i style="left:28px;background:#febc2e"></i><i style="left:44px;background:#28c840"></i>claude</div>'
 const row = (html = ' ') => `<div class="row">${html}</div>`
 const did = (what: string, result: string) => row() + row(`<span class="good">●</span> ${what}`) + row(`<span class="faint">  ⎿  ${result}</span>`)
@@ -58,9 +62,9 @@ const terminal = async (): Promise<Scene> => {
       const tokens = ms < 10_800 ? between(96_000, 166_000, ease(ms, 600, 10_200), 1000) : 31_000
       const agents = ms > 2_600 && ms < 8_000 ? [{ name: 'a', tokens: between(8_000, 74_000, ease(ms, 2_600, 7_600), 1000) }, { name: 'b', tokens: 5_000 }] : []
       await host.show({ tokens, agents, session: between(64, 73, ease(ms, 600, 12_000)), week: between(38, 40, ease(ms, 600, 12_000)), fable: 12 }, between(0, 9, Math.min(1, ms / 12_000)) * MINUTE)
-      const { text } = (await host.draw('StatusLine', { text: '', columns: COLUMNS, maxRows: 5 })) as { text: string }
+      const { text } = (await host.draw('StatusLine', { text: OWN_STATUS, columns: COLUMNS - INDENT, maxRows: 5 })) as { text: string }
       const spinner = ms < 12_000 ? row() + row(`<span class="accent">${'✻✽✢·✢✽'[Math.floor(ms / 200) % 6]} Working…</span> <span class="faint">(esc to interrupt)</span>`) : ''
-      return `${TITLE}<div class="terminal" style="height:${ROWS * CHAR.height + 4}px"><div class="talk">${shownOf(talk, ms)}${spinner}<div class="rule"></div>${row('❯ <span class="cursor"> </span>')}<div class="rule"></div>${row(drawAnsi(text))}</div></div>`
+      return `${TITLE}<div class="terminal" style="height:${ROWS * CHAR.height + 4}px"><div class="talk">${shownOf(talk, ms)}${spinner}<div class="rule"></div>${row('❯ <span class="cursor"> </span>')}<div class="rule"></div>${text.split('\n').map(line => row(' '.repeat(INDENT) + drawAnsi(line))).join('')}${row(HINT)}</div></div>`
     },
   }
 }
@@ -86,9 +90,15 @@ const presser = (presses: readonly Press[]) => {
 
 const PANEL_COLUMNS = 112
 const pane = (bodyColumns: number) => ({ bodyColumns, placement: 'inline' })
-const framed = (title: string, html: string) => `<div class="band"><div class="head">${title}<i>✕</i></div>${html}</div>`
+const PLUG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/></svg>'
+/** A pane as VS Code frames it. */
+const framed = (title: string, html: string) => `<div class="band"><div class="head">${PLUG}${title}<small>From the session-helper plugin</small><i>✕</i></div>${html}</div>`
 
-/** VS Code: the bars above the prompt, and the statistics a press away. */
+/** The window from its full width to a narrow one and back, as a share of the way, and the pixels of a column in it. */
+const NARROW = { from: 13_000, at: 16_000, until: 18_000, to: 20_500, columns: 42 }
+const COLUMN = 7.2
+
+/** VS Code: the bars above the prompt, the statistics a press away, and a window that gets narrow. */
 const panel = async (): Promise<Scene> => {
   const host = await openHost('vscode', { ...BUSY, tokens: 118_000 })
   const talk: Line[] = [
@@ -99,13 +109,14 @@ const panel = async (): Promise<Scene> => {
   ]
   const press = presser([[5_800, 'open-stats'], [11_200, 'open-stats']])
   return {
-    path: 'media/panel.gif', width: 860, height: 600, lengthMs: 13_000,
+    path: 'media/panel.gif', width: 860, height: 600, lengthMs: 21_500,
     async draw(ms) {
       await host.show({ ...BUSY, tokens: between(118_000, 149_000, ease(ms, 500, 4_200), 1000), session: between(64, 71, ease(ms, 500, 4_200)) }, ms)
-      const bars = () => host.draw('AbovePrompt', { bodyColumns: PANEL_COLUMNS, hasSurvey: false })
+      const columns = between(PANEL_COLUMNS, NARROW.columns, ease(ms, NARROW.from, NARROW.at) - ease(ms, NARROW.until, NARROW.to))
+      const bars = () => host.draw('AbovePrompt', { bodyColumns: columns, hasSurvey: false })
       const pointer = await press(ms, host, bars)
       const stats = host.panes.has('stats') ? framed('Statistics', drawApp(await host.draw('Pane', pane(PANEL_COLUMNS), 'stats'))) : ''
-      return `<div class="panel" style="height:600px"><div class="tab">Claude Code</div><div class="talk">${shownOf(talk, ms)}</div>${stats}<div class="band">${drawApp(await bars(), pointer)}</div><div class="ask faint">Ask Claude…</div></div>`
+      return `<div class="panel" style="height:600px;width:${860 - (PANEL_COLUMNS - columns) * COLUMN}px"><div class="tab">Claude Code</div><div class="talk">${shownOf(talk, ms)}</div>${stats}<div class="band">${drawApp(await bars(), pointer)}</div><div class="ask faint">Ask Claude…</div></div>`
     },
   }
 }

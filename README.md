@@ -101,11 +101,11 @@ The bars stand right above the prompt. 📊 opens the statistics and ⚙️ the 
 
 <div align="center">
 
-![The VS Code panel: the bars above the prompt follow the work, and a press on the chart icon opens the statistics](media/panel.gif)
+![The VS Code panel: the bars above the prompt follow the work, a press on the chart icon opens the statistics, and in a narrow window the names move above the bars](media/panel.gif)
 
 </div>
 
-Other plugins may draw in the same place. The limits stand below them, with a line between, and the settings move them up or down. They can also be a tab instead, beside tabs for the statistics and the settings.
+Other plugins may draw in the same place. The limits stand below them, with a line between, and the settings move them up or down.
 
 <div align="center">
 

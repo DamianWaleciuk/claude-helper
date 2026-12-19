@@ -106,6 +106,18 @@ test('the panel: percentages, agents, and a countdown, on every surface', async 
   await later.unmount()
 })
 
+test('the time of the session never breaks in two lines', async ($, on) => {
+  const { clock } = engine(on)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  for (const bodyColumns of [140, 60, 40, 20]) {
+    const { props, ...rest } = pane('usage')
+    const ui = await $.ui.mount({ ...rest, props: { ...props, bodyColumns }, surface: 'vscode' })
+    expect(await ui.find({ type: 'Text', text: '1h\u00a05m' })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
 test('the terminal keeps the own status line and opens no panel', async ($, on) => {
   const { clock, opened } = engine(on)
   on('ui.render', ($, e) => {
@@ -180,16 +192,19 @@ test('a new session shows the limits another one stored', async ($, on) => {
   await ui.unmount()
 })
 
-test('in VS Code the panes are tabs where that is chosen, the limits in front', async ($, on) => {
+test('in VS Code the limits are never a pane, whatever an older version saved or opened', async ($, on) => {
   const { clock, opened } = engine(on, { settings: { place: 'tab' } }, USAGE, ['vscode'])
   on('session.attach', (_, e) => ({ clientId: e.clientId }) as never)
+  opened.push('usage')
   await $.session.start({ cwd: '/', surface: null, isInteractive: true })
   await clock.settle()
-  expect(opened).toEqual(['stats', 'settings', 'usage', '-stats', '-settings', 'stats', 'settings'])
-  // Joining again opens nothing the person closed.
+  expect(opened).toEqual(['usage', '-usage'])
   await $.session.attach({ clientId: 'c', surface: 'vscode' } as never)
   await clock.settle()
-  expect(opened.length).toBe(7)
+  expect(opened.length).toBe(2)
+  const band = await $.ui.mount({ plugin: 'session-helper', component: 'AbovePrompt', surface: 'vscode', props: bandProps } as const)
+  expect(await drawn(band)).toContain('"2h 0m"')
+  await band.unmount()
 })
 
 test('the settings draw on every surface, narrow and wide', async ($, on) => {
@@ -309,8 +324,5 @@ test('in VS Code the limits are in the band, under other plugins, and move', asy
   const between = await $.ui.mount({ plugin: 'session-helper', component: 'AbovePrompt', surface: 'vscode', props: bandProps } as const)
   expect((await drawn(between)).split(`"${RULE}"`).length - 1).toBe(2)
   await between.unmount()
-  await settings.press({ key: 'place-tab' })
-  expect(opened.at(-1)).toBe('usage')
-  expect(await settings.find({ key: 'order-up' })).toBeUndefined()
   await settings.unmount()
 })

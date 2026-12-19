@@ -77,11 +77,8 @@ export const de: Words = {
   promptSuggestionEnabled: 'Prompt-Vorschläge',
   turnDuration: 'Dauer jeder Antwort',
   tips: 'Tipps',
-  place: 'Limits in VS Code',
-  band: 'über der Eingabe',
-  tab: 'als Tab',
   order: 'Reihenfolge über der Eingabe',
   up: 'höher',
   down: 'tiefer',
-  inBand: 'Die Limits stehen über der Eingabe. /limits settings macht einen Tab daraus.',
+  inBand: 'Die Limits stehen über der Eingabe.',
 }

@@ -77,11 +77,8 @@ export const pl: Words = {
   promptSuggestionEnabled: 'podpowiedzi promptów',
   turnDuration: 'czas każdej odpowiedzi',
   tips: 'porady',
-  place: 'Limity w VS Code',
-  band: 'nad polem promptu',
-  tab: 'jako karta',
   order: 'Kolejność nad promptem',
   up: 'wyżej',
   down: 'niżej',
-  inBand: 'Limity są nad polem promptu. W /limits settings można zrobić z nich kartę.',
+  inBand: 'Limity są nad polem promptu.',
 }

@@ -45,7 +45,7 @@ Plugins get no limit of a single model (Fable) and no plan from the API. `ask-cl
 
 The settings of Claude Code are changed only on a press, through `$.config.set` and `/autocompact` (`settings/infrastructure/claude.ts`). Try such changes with `CLAUDE_CONFIG_DIR` set to an empty folder, never on the owner's own settings.
 
-Where it draws: `StatusLine` (under the prompt) exists only in the terminal. The desktop app gets a `Pane` of the plugin's own. VS Code seats every pane above the band over the prompt, where Sidelings is, so to stand below it the limits are a row of that band (`AbovePrompt`), ordered by an `AbovePromptList` hook and the setting `rowsBelow`. The setting `place` makes them a tab again. A `ui.render` hook may write no state: note it and write on a tick (`navigation/infrastructure/band.ts`).
+Where it draws: `StatusLine` (under the prompt) exists only in the terminal. The desktop app gets a `Pane` of the plugin's own. VS Code seats every pane above the band over the prompt, where Sidelings is, so to stand below it the limits are a row of that band (`AbovePrompt`), ordered by an `AbovePromptList` hook and the setting `rowsBelow`. They are never a pane there: that has a cross that takes them away for good, and goes to the side of a wide window. A `ui.render` hook may write no state: note it and write on a tick (`navigation/infrastructure/band.ts`).
 
 ## Versions and commits
 
