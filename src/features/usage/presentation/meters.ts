@@ -1,5 +1,12 @@
-import { isExpired } from '../domain/usage'
-import type { Context, Limits } from '../domain/usage'
+import type { Words } from '../../../shared/i18n'
+import { LANGUAGES } from '../../../shared/i18n/languages'
+import { shortTokens } from '../../../shared/i18n/tokens'
+import { THRESHOLDS } from '../../../shared/settings/settings'
+import type { Settings } from '../../../shared/settings/settings'
+import { countdown, dayOf } from '../../../shared/time'
+import { SESSION_LIMIT, WEEKLY_LIMIT } from '../constants'
+import { contextLevel, fullest, levelOf, percentOf } from '../domain/usage'
+import type { Agent, Context, Level, Limits, LimitWindow, ModelLimit } from '../domain/usage'
 
 /** One figure as every surface shows it. */
 export type Meter = {
@@ -7,52 +14,80 @@ export type Meter = {
   short: string
   /** null: no current reading */
   percent: number | null
+  level: Level
+  /** Where auto-compact starts, as a percentage of the bar. */
+  marker: number | null
   detail: string
 }
 
-const MINUTE = 60_000
-const WINDOWS = [
-  { kind: 'five_hour', label: 'Sesja', short: '5h' },
-  { kind: 'seven_day', label: 'Tydzień', short: '7d' },
-]
-export const RESET_PREFIX = 'reset za '
-
-export const duration = (ms: number): string => {
-  // Rounded up, so it never says 0m before the reset.
-  const total = Math.max(1, Math.ceil(ms / MINUTE))
-  const days = Math.floor(total / 1440)
-  const hours = Math.floor((total % 1440) / 60)
-  const minutes = total % 60
-  if (days > 0) return `${days}d ${hours}h`
-  if (hours > 0) return `${hours}h ${minutes}m`
-  return `${minutes}m`
+export type MetersInput = {
+  limits: Limits | null
+  context: Context | null
+  agents: readonly Agent[]
+  models: readonly ModelLimit[]
+  now: number
+  settings: Settings
+  words: Words
+  /** The agent whose transcript is on screen. */
+  agentId?: string | undefined
 }
 
-export const tokens = (n: number): string => {
-  if (n >= 1_000_000) return `${Number((n / 1_000_000).toFixed(1))}M`
-  return n >= 1000 ? `${Math.round(n / 1000)}k` : String(n)
+const resetText = (resetsAt: number, now: number, { resetFormat, language }: Settings): string => {
+  if (resetFormat === 'countdown') return countdown(resetsAt - now)
+  const isToday = dayOf(resetsAt) === dayOf(now)
+  return new Date(resetsAt).toLocaleString(LANGUAGES[language].locale, {
+    ...(isToday ? {} : { weekday: 'short' }),
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
-export const meters = (limits: Limits | null, context: Context | null, now: number): Meter[] => {
+/** The context first, then the limits. */
+export const meters = ({ limits, context, agents, models, now, settings, words, agentId }: MetersInput): Meter[] => {
   const out: Meter[] = []
-  for (const { kind, label, short } of WINDOWS) {
-    const w = limits?.windows.find(one => one.kind === kind)
-    if (!w) continue
-    if (isExpired(w, now)) {
-      out.push({ label, short, percent: null, detail: 'zresetowany' })
-      continue
+  const thresholds = THRESHOLDS[settings.warnings]
+  const isShown = (id: Settings['hidden'][number]) => !settings.hidden.includes(id)
+
+  const contextMeter = (label: string, short: string, c: Context, detail: string): Meter => ({
+    label,
+    short,
+    percent: c.percent,
+    level: contextLevel(c, thresholds),
+    marker: c.compactAt === null || !settings.hasCompactLine ? null : percentOf(c.compactAt, c.window),
+    detail: settings.hasDetails ? detail : '',
+  })
+  const amount = (c: Context) => `${c.tokens === null ? '–' : shortTokens(c.tokens)}/${shortTokens(c.window)}`
+
+  const viewed = agents.find(agent => agent.id === agentId)
+  if (isShown('context')) {
+    if (viewed) out.push(contextMeter(words.agent, 'ag', viewed.context, amount(viewed.context)))
+    else if (context) out.push(contextMeter(words.context, 'ctx', context, amount(context)))
+  }
+  if (isShown('agents') && !viewed) {
+    const active = agents.filter(agent => agent.isActive)
+    const top = fullest(active)
+    // The fullest of them, and how many there are.
+    if (top) out.push(contextMeter(words.agents, 'ag', top.context, `×${active.length}`))
+  }
+
+  const limitMeter = (label: string, short: string, w: Omit<LimitWindow, 'kind'>): Meter => {
+    const isOver = w.resetsAt !== null && w.resetsAt <= now
+    return {
+      label,
+      short,
+      percent: isOver ? null : Math.round(w.percent),
+      level: levelOf(w.percent, thresholds),
+      marker: null,
+      detail: isOver ? words.wasReset : w.resetsAt === null || !settings.hasDetails ? '' : resetText(w.resetsAt, now, settings),
     }
-    const detail = w.resetsAt === null ? '' : `${RESET_PREFIX}${duration(w.resetsAt - now)}`
-    out.push({ label, short, percent: Math.round(w.percent), detail })
   }
-  if (context) {
-    const used = context.tokens === null ? '–' : tokens(context.tokens)
-    out.push({
-      label: 'Kontekst',
-      short: 'ctx',
-      percent: context.percent,
-      detail: `${used}/${tokens(context.window)}`,
-    })
+  for (const { id, kind, short } of [
+    { id: 'session', kind: SESSION_LIMIT.kind, short: '5h' },
+    { id: 'weekly', kind: WEEKLY_LIMIT.kind, short: '7d' },
+  ] as const) {
+    const w = limits?.windows.find(one => one.kind === kind)
+    if (w && isShown(id)) out.push(limitMeter(words[id], short, w))
   }
+  if (isShown('models')) out.push(...models.map(one => limitMeter(one.label, one.label.slice(0, 2), one)))
   return out
 }

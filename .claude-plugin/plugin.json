@@ -1,6 +1,6 @@
 {
   "name": "session-helper",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shows time to session and weekly limit resets, and context usage, in the terminal, desktop app and VS Code",
   "types": "./types/index.d.ts"
 }

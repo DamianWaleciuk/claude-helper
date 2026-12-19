@@ -1,25 +1,30 @@
-import type { On } from 'claude-code'
+import type { EngineInterface, On } from 'claude-code'
 
+import { refreshAccount } from './application/refresh-account'
 import { recordMeasurement } from './application/record-measurement'
 import { refreshUsage } from './application/refresh-usage'
+import { TICK_MS } from './constants'
 import { enginePorts } from './infrastructure/engine-ports'
 import { toContext, toWindows } from './infrastructure/mappers'
 import { registerUsageViews } from './presentation/views'
 
-const TICK_MS = 30_000
-
-/** Session and weekly limits with their resets, and the context's fill. */
-export const registerUsage = (on: On): void => {
-  on('session.start', async ($, e, next) => {
-    const started = await next(e)
-    const ports = enginePorts($)
-    // A failed tick is dropped: the next one tries again.
-    $.clock.every(TICK_MS, () => void refreshUsage(ports).catch(() => undefined))
-    await refreshUsage(ports)
-
-    return started
+export async function startUsage($: EngineInterface): Promise<void> {
+  const ports = enginePorts($)
+  // A failed refresh is dropped, the first one too: the next tick tries again.
+  const refresh = () => refreshUsage(ports).catch(() => undefined)
+  // Not waited for: Claude Code takes seconds to answer.
+  const ask = () =>
+    void refreshAccount(ports).then(isNew => (isNew ? refresh() : undefined)).catch(() => undefined)
+  $.clock.every(TICK_MS, () => {
+    void refresh()
+    ask()
   })
+  await refresh()
+  ask()
+}
 
+/** The context, and the session and weekly limits with their resets. */
+export const registerUsage = (on: On): void => {
   on('session.measure', async ($, e, next) => {
     const windows = e.changed.includes('rateLimits') ? toWindows(e.rateLimits) : null
     await recordMeasurement(enginePorts($), toContext(e.context), windows)

@@ -1,29 +1,38 @@
-import { levelOf } from '../domain/usage'
-import type { Level } from '../domain/usage'
-import { RESET_PREFIX } from './meters'
+import { textWidth } from '../../../shared/text-width'
+import { BAR_MIN } from '../constants'
+import { barRuns } from './bar'
+import type { Look } from './look'
 import type { Meter } from './meters'
 
-const CELLS = 8
-const SGR: Record<Level, number> = { success: 32, warning: 33, error: 31 }
+const SEPARATOR = ' │ '
 
-const paint = (text: string, percent: number) => `\x1b[${SGR[levelOf(percent)]}m${text}\x1b[39m`
-const bar = (percent: number) => {
-  const full = Math.min(CELLS, Math.max(0, Math.round((percent / 100) * CELLS)))
-  return '█'.repeat(full) + '░'.repeat(CELLS - full)
-}
-const width = (text: string) => text.replace(/\x1b\[\d+m/g, '').length
+const rgb = (hex: string) => [1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16)).join(';')
+const style = (text: string, ink: string, ground?: string) =>
+  `\x1b[38;2;${rgb(ink)}${ground === undefined ? '' : `;48;2;${rgb(ground)}`}m${text}\x1b[39;49m`
+const width = (text: string) => textWidth(text.replace(/\x1b\[[\d;]+m/g, ''))
 
-/** The fullest one-row form that fits `columns`. */
-export const terminalLine = (list: Meter[], columns: number): string => {
-  const draw = (hasBar: boolean, isShort: boolean) =>
-    list
-      .map(m => {
-        const value =
-          m.percent === null ? '' : paint(`${hasBar ? `${bar(m.percent)} ` : ''}${m.percent}%`, m.percent)
-        const detail = isShort ? m.detail.replace(RESET_PREFIX, '↻') : m.detail
-        return [isShort ? m.short : m.label, value, detail].filter(Boolean).join(' ')
+/** One row as full as `columns` let it be: the bars narrow first, then the labels, then the bars go. */
+export const terminalLine = (list: readonly Meter[], columns: number, look: Look): string => {
+  const value = ({ percent, level, marker }: Meter, cells: number) => {
+    if (percent === null) return ''
+    if (cells === 0) return style(`${look.isRemaining ? Math.max(0, 100 - percent) : percent}%`, look.palette[level].ground)
+    return barRuns({ percent, level, marker, cells, ...look }, true)
+      .map(({ parts, paint }) => {
+        const text = parts.map(part => part.text || ' '.repeat(part.width)).join('')
+        return style(text, paint.ink, paint.ground)
       })
-      .join(' │ ')
-  const shortest = draw(false, true)
-  return [draw(true, false), draw(false, false)].find(form => width(form) <= columns) ?? shortest
+      .join('')
+  }
+  const draw = (cells: number, isShort: boolean) =>
+    list
+      .map(m => [isShort ? m.short : m.label, value(m, cells), m.detail].filter(Boolean).join(' '))
+      .join(SEPARATOR)
+  for (const isShort of look.isShort ? [true] : [false, true]) {
+    for (let cells = look.maxCells; cells >= BAR_MIN; cells -= 1) {
+      const row = draw(cells, isShort)
+      if (width(row) <= columns) return row
+    }
+  }
+  const plain = draw(0, look.isShort)
+  return width(plain) <= columns ? plain : draw(0, true)
 }

@@ -1,0 +1,262 @@
+import type { On } from 'claude-code'
+import { expect, mock, test } from 'claude-code/testing'
+
+const NOW = Date.parse('2026-01-10T12:00:00Z')
+const HOUR = 3_600_000
+const iso = (ms: number) => new Date(ms).toISOString()
+const USAGE = {
+  startedAt: NOW,
+  context: { tokens: 45_000, window: 200_000, percent: 23, breakdown: { autoCompactThreshold: 167_000 } },
+  rateLimits: [
+    { kind: 'five_hour', percentUsed: 80, resetsAt: iso(NOW + 2 * HOUR) },
+    { kind: 'seven_day', percentUsed: 10, resetsAt: iso(NOW + 76 * HOUR) },
+  ],
+  cost: { usd: 1.234 },
+}
+const pane = (requestId: string, agentId?: string) => ({
+  plugin: 'session-helper', component: 'Pane', requestId,
+  props: {
+    title: '', isFocused: false, bodyColumns: 140, placement: 'inline',
+    scroll: { offset: 0, bodyRows: 20 }, view: agentId === undefined ? {} : { agentId },
+  },
+} as const)
+const AGENT = { id: 'a1', description: 'Look', type: 'Explore', status: 'running', contextWindowSize: 200_000, tokenCount: 120_000 }
+
+/** As Claude Code prints a time: of this machine's clock. */
+const told = (ms: number) => {
+  const at = new Date(ms)
+  return `${at.toLocaleString('en-US', { month: 'short' })} ${at.getDate()}, ${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}`
+}
+const REPORT = `Current session: 80% used · resets ${told(NOW + 2 * HOUR)} (UTC)
+Current week (all models): 10% used · resets ${told(NOW + 76 * HOUR)} (UTC)
+Current week (Fable): 12% used · resets ${told(NOW + 76 * HOUR)} (UTC)`
+const CONFIG = [
+  { key: 'autoCompact', label: 'Auto-compact', kind: 'boolean', value: true, isLocked: false },
+  { key: 'tips', label: 'Show tips', kind: 'boolean', value: true, isLocked: true },
+  { key: 'model', label: 'Model', kind: 'choice', value: 'opus', options: ['opus', 'sonnet'], isLocked: false },
+  { key: 'theme', label: 'Theme', kind: 'choice', value: 'dark', options: ['dark', 'light'], isLocked: false },
+]
+
+const drawn = async (ui: { drawn: () => Promise<unknown> }) => JSON.stringify(await ui.drawn())
+
+const engine = (on: On, stored: Record<string, unknown> = {}, usage: object = USAGE, surfaces: string[] = [], { report = REPORT, env = {} }: { report?: string; env?: Record<string, string> } = {}) => {
+  const opened: string[] = []
+  const ran: string[] = []
+  const set: Record<string, unknown> = {}
+  const clock = mock.clock(on, { now: NOW })
+  mock.store(on, stored)
+  mock.env(on, { CLAUDE_CODE_EXECPATH: 'claude.exe', ...env })
+  on('process.run', (_, e) => {
+    ran.push(e.argv.join(' '))
+    const isUsage = e.argv.includes('/usage')
+    return { value: { exitCode: 0, stdout: isUsage ? report : JSON.stringify({ email: 'a@b.c', subscriptionType: 'max' }), stderr: '' } } as never
+  })
+  on('config.list', () => ({ value: CONFIG.map(row => ({ ...row, value: set[row.key] ?? row.value })) }) as never)
+  on('config.set', (_, e) => {
+    set[e.key] = e.value
+    return { value: e.value } as never
+  })
+  on('settings.read', () => ({ value: {} }) as never)
+  on('session.model', () => ({ value: 'claude-opus-5-5[1m]' }) as never)
+  on('command.run', (_, e) => {
+    ran.push(`/${e.command} ${e.args}`)
+    return { text: '' }
+  })
+  on('session.usage', () => ({ value: usage }) as never)
+  on('agent.list', () => ({ value: [AGENT] }) as never)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: { command: 'limits' } }))
+  on('ui.open', (_, e) => {
+    opened.push(e.id)
+    return { value: { isPlaced: true } }
+  })
+  on('ui.close', (_, e) => {
+    opened.push(`-${e.id}`)
+    return { value: undefined } as never
+  })
+  on('session.surfaces', () => ({ value: surfaces }) as never)
+  // The first pane opened is in front, the harder of the two ways.
+  on('ui.panes', () => {
+    const left = opened.filter((id, i) => !id.startsWith('-') && opened.lastIndexOf(`-${id}`) < i)
+    return { value: [...new Set(left)].map((id, i) => ({ id, title: id, isShown: i === 0, isFocused: false, isPlaced: true })) } as never
+  })
+  return { clock, opened, ran, set }
+}
+
+test('the panel: percentages, agents, and a countdown, on every surface', async ($, on) => {
+  const { clock, opened } = engine(on)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  expect(opened).toEqual(['usage'])
+  for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
+    const ui = await $.ui.mount({ ...pane('usage'), surface })
+    expect(await ui.find({ type: 'Text', text: /23/ })).toBeDefined()
+    // Under the bars, smaller: in VS Code that is a picture.
+    for (const text of ['2h 0m', '×1']) expect(await drawn(ui)).toContain(text)
+    expect(await ui.find({ type: 'Text', text: /^Fable$/ })).toBeDefined()
+    await ui.unmount()
+  }
+  const viewed = await $.ui.mount({ ...pane('usage', 'a1'), surface: 'vscode' })
+  expect(await drawn(viewed)).toContain('"120k/200k"')
+  await viewed.unmount()
+  await clock.advance(60_000)
+  const later = await $.ui.mount({ ...pane('usage'), surface: 'vscode' })
+  expect(await drawn(later)).toContain('"1h 59m"')
+  await later.unmount()
+})
+
+test('the terminal keeps the own status line and opens no panel', async ($, on) => {
+  const { opened } = engine(on)
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    const text = e.component === 'StatusLine' ? (e.props.text ?? '') : ''
+    return <Text>{text.replace(/\x1b\[[\d;]+m/g, '') || 'none'}</Text>
+  })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(opened).toEqual([])
+  const line = (maxRows: number) => ({
+    plugin: 'session-helper', surface: 'terminal', component: 'StatusLine',
+    props: { text: 'mine', isManaged: false, isWorking: false, maxRows, columns: 200 },
+  } as const)
+  const full = await $.ui.mount(line(5))
+  const text = (await full.find({ type: 'Text' }))?.text ?? ''
+  expect(text.startsWith('mine\nContext')).toBe(true)
+  expect(text).toContain('Agents')
+  await full.unmount()
+  const low = await $.ui.mount(line(1))
+  expect((await low.find({ type: 'Text' }))?.text).toBe('mine')
+  await low.unmount()
+})
+
+test('a language chosen in the settings changes the panel', async ($, on) => {
+  const { clock, opened } = engine(on)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount({ ...pane('settings'), surface: 'vscode' })
+  await ui.press({ key: 'language-pl' })
+  // The open pane gets its title in the new language.
+  expect(opened).toEqual(['usage', 'usage'])
+  expect(await ui.find({ type: 'Text', text: /^Tydzień$/ })).toBeDefined()
+  await ui.press({ key: 'shown-weekly' })
+  // The preview follows at once.
+  expect(await ui.find({ type: 'Text', text: /^Tydzień$/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /^Kontekst$/ })).toBeDefined()
+  await ui.unmount()
+  const panel = await $.ui.mount({ ...pane('usage'), surface: 'vscode' })
+  expect(await panel.find({ type: 'Text', text: /Kontekst/ })).toBeDefined()
+  expect(await panel.find({ type: 'Text', text: /Tydzień/ })).toBeUndefined()
+  await panel.unmount()
+})
+
+test('the statistics: auto-compact, pace, tokens and cost', async ($, on) => {
+  const { clock } = engine(on)
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  const usage = { input_tokens: 1000, cache_creation_input_tokens: 2000, output_tokens: 500, cache_read_input_tokens: 90_000, model: 'm' }
+  for (const turnId of ['1', '2'])
+    await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId, reason: 'answer', usage })
+  for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
+    const ui = await $.ui.mount({ ...pane('stats'), surface })
+    for (const text of [/Auto-compact at 167k \(122k left\)/, /Session: runs out in 45m/, /lasts until the reset/, /^Plan: Max$/, /^6k$/, /^180k$/, /\$1\.23/])
+      expect(await ui.find({ type: 'Text', text })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
+test('a new session shows the limits another one stored', async ($, on) => {
+  const windows = [{ kind: 'five_hour', percent: 5, resetsAt: NOW + HOUR }]
+  engine(on, { 'usage-limits-1': { takenAt: NOW - 1000, windows } }, { startedAt: NOW, context: { window: 200_000 }, rateLimits: [] }, [], { report: '' })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  const ui = await $.ui.mount({ ...pane('usage'), surface: 'vscode' })
+  expect(await drawn(ui)).toContain('"1h 0m"')
+  await ui.unmount()
+})
+
+test('in VS Code the panes are tabs, the limits in front', async ($, on) => {
+  const { clock, opened } = engine(on, {}, USAGE, ['vscode'])
+  on('session.attach', (_, e) => ({ clientId: e.clientId }) as never)
+  await $.session.start({ cwd: '/', surface: null, isInteractive: true })
+  await clock.settle()
+  expect(opened).toEqual(['stats', 'settings', 'usage', '-stats', '-settings', 'stats', 'settings'])
+  // Joining again opens nothing the person closed.
+  await $.session.attach({ clientId: 'c', surface: 'vscode' } as never)
+  await clock.settle()
+  expect(opened.length).toBe(7)
+})
+
+test('the settings draw on every surface, narrow and wide', async ($, on) => {
+  engine(on)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
+    for (const bodyColumns of [40, 80, 160]) {
+      const { props, ...rest } = pane('settings')
+      const ui = await $.ui.mount({ ...rest, props: { ...props, bodyColumns }, surface })
+      for (const text of [/^General$/, /^What is shown$/, /^Look$/, /^Preview$/]) expect(await ui.find({ type: 'Text', text })).toBeDefined()
+      expect((await ui.find({ key: 'warnings-normal' }))?.text).toContain('● normal 70/90%')
+      await ui.unmount()
+    }
+  }
+})
+
+test('settings an older version left in the session do not break the panel', async ($, on) => {
+  engine(on)
+  on('state.get', (_, e, next) =>
+    e.key === 'settings' ? ({ value: { value: { language: 'pl', hidden: [] }, version: 1 } } as never) : next(e))
+  const ui = await $.ui.mount({ ...pane('settings'), surface: 'vscode' })
+  expect(await ui.find({ type: 'Text', text: /^Wygląd$/ })).toBeDefined()
+  await ui.unmount()
+  const bars = await $.ui.mount({ ...pane('usage'), surface: 'vscode' })
+  expect(await bars.find({ type: 'Text' })).toBeDefined()
+  await bars.unmount()
+})
+
+test('an account with no limit of a model shows none, nor a switch for it', async ($, on) => {
+  const { clock, ran } = engine(on, {}, USAGE, [], { report: REPORT.split('\n').slice(0, 2).join('\n') })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount({ ...pane('usage'), surface: 'vscode' })
+  expect(await drawn(ui)).toContain('80%')
+  expect(await ui.find({ type: 'Text', text: /^Fable$/ })).toBeUndefined()
+  await ui.unmount()
+  const settings = await $.ui.mount({ ...pane('settings'), surface: 'vscode' })
+  expect(await settings.find({ key: 'shown-weekly' })).toBeDefined()
+  expect(await settings.find({ key: 'shown-models' })).toBeUndefined()
+  await settings.unmount()
+  // Once for all ticks of 5 minutes.
+  await clock.advance(60_000)
+  expect(ran.length).toBe(2)
+  await clock.advance(240_000)
+  expect(ran.length).toBe(4)
+})
+
+test('a child started for the figures starts no other', async ($, on) => {
+  const { clock, ran } = engine(on, {}, USAGE, [], { env: { SESSION_HELPER_CHILD: '1' } })
+  await $.session.start({ cwd: '/', surface: null, isInteractive: false })
+  await clock.settle()
+  expect(ran).toEqual([])
+})
+
+test('the settings change Claude Code itself, only on a press', async ($, on) => {
+  const { clock, ran, set } = engine(on)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount({ ...pane('settings'), surface: 'vscode' })
+  expect(set).toEqual({})
+  // Held by the organization, or not for this panel.
+  expect(await ui.find({ key: 'claude-tips' })).toBeUndefined()
+  expect(await ui.find({ key: 'claude-theme-dark' })).toBeUndefined()
+
+  await ui.press({ key: 'claude-window-150000' })
+  expect(ran.at(-1)).toBe('/autocompact 150000')
+  await ui.press({ key: 'claude-window-auto' })
+  expect(ran.at(-1)).toBe('/autocompact auto')
+  await ui.press({ key: 'claude-model-sonnet' })
+  expect((await ui.find({ key: 'claude-model-sonnet' }))?.text).toContain('●')
+  await ui.press({ key: 'claude-autoCompact' })
+  expect((await ui.find({ key: 'claude-autoCompact' }))?.text).toContain('☐')
+  // No size to choose while it is off.
+  expect(await ui.find({ key: 'claude-window-auto' })).toBeUndefined()
+  expect(set).toEqual({ model: 'sonnet', autoCompact: false })
+  await ui.unmount()
+})

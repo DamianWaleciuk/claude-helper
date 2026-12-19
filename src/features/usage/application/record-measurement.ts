@@ -1,17 +1,15 @@
-import type { Context, LimitWindow } from '../domain/usage'
-import type { UsagePorts } from './ports'
+import type { LimitWindow } from '../domain/usage'
+import type { MeasuredContext, UsagePorts } from './ports'
 
 /** Keeps a fresh measurement; `windows` is null when the limits did not move. */
 export const recordMeasurement = async (
   ports: UsagePorts,
-  context: Context,
+  context: MeasuredContext,
   windows: LimitWindow[] | null,
 ): Promise<void> => {
-  const now = await ports.now()
-  await ports.view.setNow(now)
-  await ports.view.setContext(context)
+  await ports.view.setContext({ ...context, compactAt: await ports.compactAt() })
   if (windows === null || windows.length === 0) return
-  const limits = { takenAt: now, windows }
+  const limits = { takenAt: await ports.now(), windows }
   await ports.view.updateLimits(() => limits)
   await ports.shared.save(limits)
 }
