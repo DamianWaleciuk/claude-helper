@@ -1,0 +1,15 @@
+{
+  "name": "session-helper",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "git config core.hooksPath scripts/hooks",
+    "version:sync": "tsx scripts/sync-version.ts",
+    "check": "tsc -p . && tsc -p scripts && claude plugin validate . && claude plugin test ."
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Puts the version this commit will have into plugin.json and into the commit.
+set -e
+npm run -s version:sync -- --next
+git add .claude-plugin/plugin.json
