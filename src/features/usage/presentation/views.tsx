@@ -82,7 +82,7 @@ export const registerUsageViews = (on: On): void => {
     )
   })
 
-  // `/limits` in the terminal: a panel of its own, for the transcript on screen.
+  // `/helper` in the terminal: a panel of its own, for the transcript on screen.
   on('ui.render', { component: 'Pane', requestId: PANES.limits }, async ($, e) => {
     const { list, look, words } = await readView($, e.props.view.agentId)
     return drawMeters($.ui.resolve(e), {

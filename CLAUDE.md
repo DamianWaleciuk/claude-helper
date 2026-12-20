@@ -1,6 +1,6 @@
 # session-helper
 
-A Claude Code plugin (repository: claude-helper). Each thing it does is a feature of its own: `usage` (the bars: context, agents, limits), `stats` (tokens by day and month, who spent them, pace of the limits), `output` (leaves passed tests and progress out of what Claude reads), `compaction` (what a summary keeps), `alerts` (limits, an expired cache, Claude waiting or done, a call auto mode did not judge), `context` (what fills the context, with advice), `handoff` (the note across a break), `settings` and `navigation` (where the limits stand in the apps, `/limits`).
+A Claude Code plugin (repository: claude-helper). Each thing it does is a feature of its own: `usage` (the bars: context, agents, limits), `stats` (tokens by day and month, who spent them, pace of the limits), `output` (leaves passed tests and progress out of what Claude reads), `compaction` (what a summary keeps), `alerts` (limits, an expired cache, Claude waiting or done, a call auto mode did not judge), `context` (what fills the context, with advice), `handoff` (the note across a break), `settings` and `navigation` (where the limits stand in the apps, `/helper`).
 Talk to the owner in Polish; code, comments, commits and the README are in English. What the plugin shows is in seven languages, English by default.
 
 ## Commands

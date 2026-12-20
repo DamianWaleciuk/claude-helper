@@ -7,7 +7,7 @@ import { HANDOFF_PROMPT, RETRY_DELAY_MS, TICK_MS, TOAST_MS } from './constants'
 import { freshNote, withNote } from './domain/note'
 import { changeNotes, readNotes } from './infrastructure/store'
 
-/** The next turn of the main loop is the note, as `/limits handoff` asked. */
+/** The next turn of the main loop is the note, as `/helper handoff` asked. */
 let isAsked = false
 
 /** Asks Claude for the note; what the command answers. */
@@ -17,7 +17,7 @@ export async function askHandoff($: EngineInterface): Promise<string> {
   if ((await $.session.info().catch(() => undefined))?.state?.status === 'busy') return words.handoffBusy
   isAsked = true
   // From the command, with the person's words for it, the prompt is queued and counts as theirs.
-  const sent = await $.prompt.submit({ text: HANDOFF_PROMPT, consent: 'Typed /limits handoff' }).catch(() => undefined)
+  const sent = await $.prompt.submit({ text: HANDOFF_PROMPT, consent: 'Typed /helper handoff' }).catch(() => undefined)
   if (sent?.drop !== undefined) {
     isAsked = false
 

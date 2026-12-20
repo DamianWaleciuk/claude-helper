@@ -125,7 +125,7 @@ The same bars right above the message box of a local session in the Code tab, wi
 
 ## 📈 Statistics
 
-`/limits stats` answers the questions behind the percentages:
+`/helper stats` answers the questions behind the percentages:
 
 | Question | What you get |
 | --- | --- |
@@ -157,7 +157,7 @@ These lines are first guesses: the store of the machine they were set on held 2 
 
 ## 🧩 What fills the context
 
-`/limits context` opens a pane with the bar of the context and what it holds: the conversation, the results of tools, the built-in tools, MCP servers, skills, memory files, agents and the system prompt, each as a share of the window. Under them are the largest single things, for example a server, the results of one tool or a memory file.
+`/helper context` opens a pane with the bar of the context and what it holds: the conversation, the results of tools, the built-in tools, MCP servers, skills, memory files, agents and the system prompt, each as a share of the window. Under them are the largest single things, for example a server, the results of one tool or a memory file.
 
 <div align="center">
 
@@ -235,9 +235,9 @@ When Claude Code compacts the conversation, by itself or on `/compact`, Session 
 
 A long break costs you the cache, not the conversation: the next message pays for the whole context again. Often it is better to start a new conversation, and then Claude knows nothing of the work. The note carries it over.
 
-1. `/limits handoff` asks Claude to write what the next conversation needs: the goal, what is done and under way, the next step, every decision with its reason, what was dropped and why, and exact names. It costs one turn, sent as if you had typed it.
+1. `/helper handoff` asks Claude to write what the next conversation needs: the goal, what is done and under way, the next step, every decision with its reason, what was dropped and why, and exact names. It costs one turn, sent as if you had typed it.
 2. The answer is kept by the plugin, on this machine, for the project you are in. It is not written into the repository.
-3. In a new conversation of the same project, `/limits resume` puts the note in the prompt box. You read it and send it.
+3. In a new conversation of the same project, `/helper resume` puts the note in the prompt box. You read it and send it.
 
 A new conversation is told once that a note is waiting, if it is younger than 7 days. The settings turn these reminders off.
 
@@ -245,7 +245,7 @@ A new conversation is told once that a note is waiting, if it is younger than 7 
 
 ## ⚙️ Settings
 
-`/limits settings` opens them. The bars stay on top and follow every click, and the buttons under them open one group of settings at a time. All your windows share them.
+`/helper settings` opens them. The bars stay on top and follow every click, and the buttons under them open one group of settings at a time. All your windows share them.
 
 <div align="center">
 
@@ -276,23 +276,24 @@ The two rows about Claude working without you are not in the terminal, which tel
 
 | Command | What it does |
 | --- | --- |
-| `/limits` | Opens the settings in the terminal, with the bars on top. In the apps the bars are above the prompt already. |
-| `/limits stats` | Opens the statistics. |
-| `/limits context` | Opens what fills the context. |
-| `/limits settings` | Opens the settings. |
-| `/limits handoff` | Asks Claude for a [note](#-a-note-across-a-break) of the work, for a new conversation. |
-| `/limits resume` | Puts the note of this project in the prompt box. |
-| `/limits language <code>` | Changes the language: `en`, `pl`, `de`, `es`, `fr`, `ja` or `pt`. |
+| `/helper` | Opens the settings in the terminal, with the bars on top. In the apps the bars are above the prompt already. |
+| `/helper stats` | Opens the statistics. |
+| `/helper context` | Opens what fills the context. |
+| `/helper settings` | Opens the settings. |
+| `/helper handoff` | Asks Claude for a [note](#-a-note-across-a-break) of the work, for a new conversation. |
+| `/helper resume` | Puts the note of this project in the prompt box. |
+| `/helper language <code>` | Changes the language: `en`, `pl`, `de`, `es`, `fr`, `ja` or `pt`. |
+| `/limits` | The old name of `/helper`, kept so that it still works: the same, with the same arguments. |
 
 ## 🔒 Tokens and privacy
 
 | | What happens |
 | --- | --- |
-| **Tokens** | No model runs for this plugin. Only the request it adds to a [compaction](#-compaction) takes some: about 200 tokens, and a summary that is longer by some 1,300. `/limits handoff` costs one turn, as it asks Claude for the note. |
+| **Tokens** | No model runs for this plugin. Only the request it adds to a [compaction](#-compaction) takes some: about 200 tokens, and a summary that is longer by some 1,300. `/helper handoff` costs one turn, as it asks Claude for the note. |
 | **Where the figures come from** | Claude Code itself. Every 5 minutes, once for all your windows, the plugin runs `claude -p /usage` in the background, which asks Anthropic for your limits, and `claude auth status`, which names your plan. |
 | **Your login** | The plugin never reads your login token. The answer about your account also holds your e-mail address; only the name of the plan is kept. |
 | **Stored** | On your computer only, in `~/.claude/plugins/store/`: the limits, the plan, tokens and cost by day and month, the resets you were told of, the projects you work in (their paths, for the table and the note) and your settings. Never prompts, answers or names of files. The names of agents are kept only in the session. |
-| **The note** | The answer to `/limits handoff` is kept in the same store, per project, and nowhere else: not in the repository, and nothing is sent. |
+| **The note** | The answer to `/helper handoff` is kept in the same store, per project, and nowhere else: not in the repository, and nothing is sent. |
 | **Measuring** | `npm run measure` reads the conversations on this machine and prints counts only. It sends nothing. |
 
 ## 🔧 Development

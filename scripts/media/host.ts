@@ -157,9 +157,9 @@ export async function openHost(surface: RenderSurface, first: Figures, settings:
         event === 'ui.render' && Object.entries(matcher).every(([name, value]) => e[name as keyof typeof e] === value))
       return hook?.run($, e, async (last: typeof e) => last.props)
     },
-    /** `/limits <args>` as the person types it. */
+    /** `/helper <args>` as the person types it. */
     async command(args: string) {
-      const e = { command: 'limits', args, surface }
+      const e = { command: 'helper', args, surface }
       const hook = hooks.find(({ event, matcher }) => event === 'command.run' && Object.entries(matcher).every(([name, value]) => e[name as keyof typeof e] === value))
       await hook?.run($, e, async () => ({}))
       await settle()
