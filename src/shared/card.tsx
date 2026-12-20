@@ -6,6 +6,8 @@ import { RULE } from './theme/colors'
 const FRAME_WIDTH = 4
 const TWO_COLUMNS_FROM = 120
 const COLUMN_GAP = 2
+/** Room for the line alone, in lines of text. */
+export const RULE_HEIGHT = 0.12
 
 type Parts = Pick<Elements['terminal'], 'Box' | 'Text'>
 
@@ -19,6 +21,19 @@ export function drawCard({ Box, Text }: Parts, isTerminal: boolean, title: Rende
     >
       {typeof title === 'string' ? <Text bold>{title}</Text> : title}
       {content}
+    </Box>
+  )
+}
+
+/**
+ * A thin line across, for the apps: the terminal has none thinner than a row.
+ * It is the top border of a box cut off under it and at both ends, as a border is as thick everywhere:
+ * a height is a share of a line of text, which came out as one pixel here and two there.
+ */
+export function drawRule({ Box }: Pick<Parts, 'Box'>): RenderElement {
+  return (
+    <Box height={RULE_HEIGHT} flexShrink={0} flexWrap="nowrap" justifyContent="center" overflow="hidden">
+      <Box width="110%" height={1} flexShrink={0} borderStyle="single" borderColor={RULE} />
     </Box>
   )
 }

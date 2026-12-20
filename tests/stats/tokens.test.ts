@@ -6,8 +6,8 @@ import { costTable, monthName, monthTable, savedTable, usedTable, widthsOf } fro
 import { wordsIn } from '../../src/shared/i18n'
 import { LANGUAGE_CODES } from '../../src/shared/i18n/languages'
 
-const one = { input: 1, output: 2, cache: 3, saved: 4, usd: 0.5, mainUsd: 0.25, agentsUsd: 0.25 }
-const times = (n: number) => ({ input: n, output: 2 * n, cache: 3 * n, saved: 4 * n, usd: 0.5 * n, mainUsd: 0.25 * n, agentsUsd: 0.25 * n })
+const one = { input: 1, output: 2, cache: 3, saved: 4, usd: 0.5, mainUsd: 0.25, agentsUsd: 0.25, rebuilt: 0.5 }
+const times = (n: number) => ({ input: n, output: 2 * n, cache: 3 * n, saved: 4 * n, usd: 0.5 * n, mainUsd: 0.25 * n, agentsUsd: 0.25 * n, rebuilt: 0.5 * n })
 const day = (n: number) => new Date(Date.UTC(2026, 0, n)).toISOString().slice(0, 10)
 
 test('days add up, and old ones go into their month with nothing lost', () => {
@@ -29,7 +29,8 @@ test('every month from the first, over the end of a year', () => {
 })
 
 test('damaged days are left out, and those of an older version spared nothing', () => {
-  expect(parseDays({ '2026-01-01': { input: 1, output: 2, cache: 3 }, '2026-01-02': { input: 'x' }, '2026-01-03': null, x: one })).toEqual({ '2026-01-01': { ...one, saved: 0, usd: 0, mainUsd: 0, agentsUsd: 0 } })
+  expect(parseDays({ '2026-01-01': { input: 1, output: 2, cache: 3 }, '2026-01-02': { input: 'x' }, '2026-01-03': null, x: one })).toEqual({ '2026-01-01': { ...one, saved: 0, usd: 0, mainUsd: 0, agentsUsd: 0, rebuilt: 0 } })
+  expect(parseDays({ '2026-01-01': { input: 1, output: 2, cache: 3, rebuilt: 7 } })['2026-01-01']?.rebuilt).toBe(7)
   expect(parseDays(5)).toEqual({})
   expect(sumOfMonth({}, '2026-01')).toEqual(NO_TOKENS)
 })

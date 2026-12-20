@@ -5,7 +5,7 @@ import { CHAR, POINTER, THEME } from './style'
 export const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 const WIDTHS = ['width', 'columnGap'] as const
-const HEIGHTS = ['height', 'rowGap'] as const
+const HEIGHTS = ['height', 'minHeight', 'rowGap'] as const
 const SAME = ['flexDirection', 'flexGrow', 'flexShrink', 'alignItems', 'justifyContent', 'overflow'] as const
 const SPACES: Readonly<Record<string, string>> = { xs: '4px', sm: '8px' }
 const dashed = (name: string) => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
@@ -26,8 +26,11 @@ export function drawApp(node: unknown, pointer?: Pointer): string {
     const hand = pointer !== undefined && props['key'] === pointer.key ? drawPointer(pointer) : ''
     if (type === 'Box') return drawBox(props, draw(children))
     if (type === 'Text') return `<span class="text" style="${textStyle(props)}">${draw(children)}</span>`
-    if (type === 'Button') return `<span class="plain"><span style="${props['dimColor'] ? 'opacity:.65' : ''}">${children.length > 0 ? draw(children) : escape(String(props['label']))}</span>${hand}</span>`
-    if (type === 'Markdown') return `<span class="plain">${/^\[(.*)\]/.exec(String(props['text']))?.[1] ?? ''}${hand}</span>`
+    if (type === 'Button') return `<span class="plain${props['plain'] === true ? '' : ' framed'}${props['variant'] === 'primary' ? ' primary' : ''}"><span style="${props['dimColor'] ? 'opacity:.65' : ''}">${children.length > 0 ? draw(children) : escape(String(props['label']))}</span>${hand}</span>`
+    if (type === 'Markdown') {
+      const [, heading, linked, words] = /^(### )?(?:\[(.*)\]\(.*\)|(.*))$/.exec(String(props['text'])) ?? []
+      return `<span class="plain${heading === undefined ? '' : linked === undefined ? ' heading' : ' heading link'}">${linked ?? words ?? ''}${hand}</span>`
+    }
     if (type === 'Svg') return `<img width="${Number(props['width'])}" height="${Number(props['height'])}" src="data:image/svg+xml;base64,${Buffer.from(String(props['source'])).toString('base64')}">`
     throw new Error(`No way to draw a ${type}`)
   }

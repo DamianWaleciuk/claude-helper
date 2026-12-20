@@ -44,6 +44,12 @@ const resetText = (resetsAt: number, now: number, { resetFormat, language }: Set
   })
 }
 
+/** The first two letters of each limit's name, or three where two are the same (Sesión, Semana). */
+const shortLimits = ({ session, weekly }: Words): { session: string; weekly: string } => {
+  const letters = session.slice(0, 2) === weekly.slice(0, 2) ? 3 : 2
+  return { session: session.slice(0, letters), weekly: weekly.slice(0, letters) }
+}
+
 /** The context first, then the limits, and the time of the session last. */
 export const meters = ({ limits, context, agents, models, now, elapsed, settings, words, agentId }: MetersInput): Meter[] => {
   const out: Meter[] = []
@@ -63,7 +69,7 @@ export const meters = ({ limits, context, agents, models, now, elapsed, settings
   const viewed = agents.find(agent => agent.id === agentId)
   if (isShown('context')) {
     if (viewed) out.push(contextMeter(words.agent, 'ag', viewed.context, amount(viewed.context)))
-    else if (context) out.push(contextMeter(words.context, 'ctx', context, amount(context)))
+    else if (context) out.push(contextMeter(words.context, 'CTX', context, amount(context)))
   }
   if (isShown('agents') && !viewed) {
     const active = agents.filter(agent => agent.isActive)
@@ -83,12 +89,13 @@ export const meters = ({ limits, context, agents, models, now, elapsed, settings
       detail: isOver ? words.wasReset : w.resetsAt === null || !settings.hasDetails ? '' : resetText(w.resetsAt, now, settings),
     }
   }
-  for (const { id, kind, short } of [
-    { id: 'session', kind: SESSION_LIMIT.kind, short: '5h' },
-    { id: 'weekly', kind: WEEKLY_LIMIT.kind, short: '7d' },
+  const shorts = shortLimits(words)
+  for (const { id, kind } of [
+    { id: 'session', kind: SESSION_LIMIT.kind },
+    { id: 'weekly', kind: WEEKLY_LIMIT.kind },
   ] as const) {
     const w = limits?.windows.find(one => one.kind === kind)
-    if (w && isShown(id)) out.push(limitMeter(words[id], short, w))
+    if (w && isShown(id)) out.push(limitMeter(words[id], shorts[id], w))
   }
   if (isShown('models')) out.push(...models.map(one => limitMeter(one.label, one.label.slice(0, 2), one)))
   if (elapsed !== null && isShown('duration'))

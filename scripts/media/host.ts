@@ -54,7 +54,10 @@ const told = (ms: number) => {
   return `${at.toLocaleString('en-US', { month: 'short' })} ${at.getDate()}, ${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}`
 }
 
-export async function openHost(surface: RenderSurface, first: Figures, settings: Partial<Settings> = {}) {
+/** What `$.session.usage({ breakdown })` adds to the context, when a picture needs it. */
+export type Breakdown = Readonly<Record<string, unknown>>
+
+export async function openHost(surface: RenderSurface, first: Figures, settings: Partial<Settings> = {}, breakdown: Breakdown = {}) {
   let figures = first
   let now = START
   const hooks: Hook[] = []
@@ -94,7 +97,7 @@ export async function openHost(surface: RenderSurface, first: Figures, settings:
       surfaces: async () => [surface],
       usage: async () => ({
         startedAt: START - 48 * MINUTE,
-        context: { ...contextOf(figures.tokens), breakdown: { autoCompactThreshold: COMPACT_AT } },
+        context: { ...contextOf(figures.tokens), breakdown: { autoCompactThreshold: COMPACT_AT, ...breakdown } },
         rateLimits: [],
         cost: { usd: 1.87 },
       }),
@@ -153,6 +156,13 @@ export async function openHost(surface: RenderSurface, first: Figures, settings:
       const hook = hooks.find(({ event, matcher }) =>
         event === 'ui.render' && Object.entries(matcher).every(([name, value]) => e[name as keyof typeof e] === value))
       return hook?.run($, e, async (last: typeof e) => last.props)
+    },
+    /** `/limits <args>` as the person types it. */
+    async command(args: string) {
+      const e = { command: 'limits', args, surface }
+      const hook = hooks.find(({ event, matcher }) => event === 'command.run' && Object.entries(matcher).every(([name, value]) => e[name as keyof typeof e] === value))
+      await hook?.run($, e, async () => ({}))
+      await settle()
     },
     async press(tree: unknown, key: string) {
       const found = find(tree, key)

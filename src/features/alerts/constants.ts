@@ -10,3 +10,7 @@ export const PACE_WITHIN = 0.2
 /** A smaller cache is not worth a word. */
 export const CACHE_FROM_TOKENS = 50_000
 export const TOAST_MS = 10_000
+/** A person who is away is told after this long, and not if they are back before. */
+export const STATE_DELAY_MS = 15_000
+/** One key, so a new word takes the place of the old one. */
+export const STATE_KEY = 'state'

@@ -2,7 +2,7 @@ import type { On } from 'claude-code'
 
 import { PANES, togglePane } from '../../../shared/panes'
 import type { PaneName } from '../../../shared/panes'
-import { RULE } from '../../../shared/theme/colors'
+import { drawRule } from '../../../shared/card'
 import { PLUGIN, readBand } from '../../navigation/api'
 import { drawMeters } from './meters-row'
 import { readView } from './read-view'
@@ -15,7 +15,6 @@ const ICONS_WIDTH = ICONS.length * (ICON_WIDTH + 1) - 1
 /** From the bars to the icons, as wide as between the bars; more where those are spread. */
 const ICONS_GAP = { usual: 2, spread: 3 }
 /** The line to the plugins above and below, and the air on its sides, in lines of text. */
-const RULE_HEIGHT = 0.06
 const RULE_GAP = 0.5
 /** Where the editor does not tell its width yet. */
 const USUAL_COLUMNS = 80
@@ -55,7 +54,7 @@ export const registerUsageViews = (on: On): void => {
 
     const band = await readBand($)
     const at = band.indexOf(PLUGIN)
-    const rule = <Box width="100%" height={RULE_HEIGHT} flexShrink={0} backgroundColor={RULE} />
+    const rule = drawRule(parts)
     const row = (
       <Box flexWrap="nowrap" justifyContent="space-between" alignItems="flex-start" columnGap={gap}>
         {bars}

@@ -20,11 +20,10 @@ export type Choice = {
 }
 /** `one`: a choice among these; `many`: each is on or off; `do`: what a press does. `note` tells how it stands. */
 export type Row = { title: string; kind: 'one' | 'many' | 'do'; choices: Choice[]; note?: string }
-export type Section = { id: 'general' | 'content' | 'look' | 'claude'; title: string; rows: Row[] }
+export type Section = { id: 'general' | 'content' | 'look' | 'alerts' | 'claude'; title: string; rows: Row[] }
 
-/** The sign before a choice. All are as wide, so nothing moves with a click. */
-export const signOf = (kind: Row['kind'], isChosen: boolean): string =>
-  kind === 'do' ? '' : kind === 'one' ? (isChosen ? '● ' : '○ ') : isChosen ? '☑ ' : '☐ '
+/** What a choice is called on its button: a tick says that it is chosen, or on. */
+export const labelOf = (kind: Row['kind'], { label, isChosen }: Choice): string => (kind !== 'do' && isChosen ? `✓ ${label}` : label)
 
 const own = (change: (held: Settings) => Partial<Settings>): Target => ({ of: 'plugin', change })
 
@@ -39,7 +38,7 @@ export type Around = {
 }
 
 export const sectionsOf = (settings: Settings, words: Words, { hasModels, isInApp, band, plugin }: Around): Section[] => {
-  const row = (title: string, key: ChoiceKey, more: (value: string) => Partial<Choice> = () => ({})): Row => ({
+  const row = (title: string, key: Exclude<ChoiceKey, 'stateAlert' | 'doneAfterMinutes'>, more: (value: string) => Partial<Choice> = () => ({})): Row => ({
     title,
     kind: 'one',
     choices: CHOICES[key].map(value => ({
@@ -69,6 +68,47 @@ export const sectionsOf = (settings: Settings, words: Words, { hasModels, isInAp
           note: band.map(name => (name === plugin ? `[${words.limits}]` : name)).join(' → '),
         }]
       : []
+
+  const flag = (key: string, label: string, isChosen: boolean, change: (held: Settings) => Partial<Settings>): Choice =>
+    ({ key, label, isChosen, target: own(change) })
+  const states = { off: words.stateOff, waiting: words.stateWaiting, all: words.stateAll } as const
+  // The terminal tells nothing of the state of Claude: there the rows would do nothing.
+  const state: Row[] = isInApp
+    ? [{
+        title: words.whileAway,
+        kind: 'one',
+        choices: CHOICES.stateAlert.map(value => flag(`state-${value}`, states[value], settings.stateAlert === value, () => ({ stateAlert: value }))),
+      }]
+    : []
+  const done: Row[] =
+    isInApp && settings.stateAlert === 'all'
+      ? [{
+          title: words.doneAfter,
+          kind: 'one',
+          choices: CHOICES.doneAfterMinutes.map(value =>
+            flag(`done-${value}`, words.minutes.replace('{n}', () => String(value)), settings.doneAfterMinutes === value, () => ({ doneAfterMinutes: value }))),
+        }]
+      : []
+  const many = (title: string, choices: Choice[]): Row => ({ title, kind: 'many', choices })
+  const alerts: Section = {
+    id: 'alerts',
+    title: words.alertsAndAdvice,
+    rows: [
+      many(words.alerts, [
+        flag('alerts-limits', words.limitAlerts, settings.hasLimitAlerts, held => ({ hasLimitAlerts: !held.hasLimitAlerts })),
+        flag('alerts-cache', words.cacheAlert, settings.hasCacheAlert, held => ({ hasCacheAlert: !held.hasCacheAlert })),
+      ]),
+      ...state,
+      ...done,
+      many(words.autoMode, [flag('alerts-stuck', words.stuckAlert, settings.hasStuckAlert, held => ({ hasStuckAlert: !held.hasStuckAlert }))]),
+      many(words.stats, [
+        flag('stats-advice', words.adviceOfWeek, settings.hasAdvice, held => ({ hasAdvice: !held.hasAdvice })),
+        flag('stats-projects', words.projectsTable, settings.hasProjects, held => ({ hasProjects: !held.hasProjects })),
+      ]),
+      many(words.context, [flag('context-advice', words.contextAdvice, settings.hasContextAdvice, held => ({ hasContextAdvice: !held.hasContextAdvice }))]),
+      many(words.noteTitle, [flag('handoff-hints', words.handoffHints, settings.hasHandoff, held => ({ hasHandoff: !held.hasHandoff }))]),
+    ],
+  }
 
   return [
     {
@@ -104,24 +144,6 @@ export const sectionsOf = (settings: Settings, words: Words, { hasModels, isInAp
             isChosen: settings.isKeeping,
             target: own(held => ({ isKeeping: !held.isKeeping })),
           }],
-        },
-        {
-          title: words.alerts,
-          kind: 'many',
-          choices: [
-            {
-              key: 'alerts-limits',
-              label: words.limitAlerts,
-              isChosen: settings.hasLimitAlerts,
-              target: own(held => ({ hasLimitAlerts: !held.hasLimitAlerts })),
-            },
-            {
-              key: 'alerts-cache',
-              label: words.cacheAlert,
-              isChosen: settings.hasCacheAlert,
-              target: own(held => ({ hasCacheAlert: !held.hasCacheAlert })),
-            },
-          ],
         },
         ...places,
       ],
@@ -172,5 +194,6 @@ export const sectionsOf = (settings: Settings, words: Words, { hasModels, isInAp
         row(words.warnings, 'warnings', thresholds),
       ],
     },
+    alerts,
   ]
 }

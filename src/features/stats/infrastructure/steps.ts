@@ -2,7 +2,8 @@ import type { EngineInterface, TurnUsage } from 'claude-code'
 
 import { CONVERSATION, isRebuild, stepOf } from '../domain/spending'
 import type { Step } from '../domain/spending'
-import { recordRebuild } from './engine'
+import { recordTokens } from '../application/record-tokens'
+import { recordRebuild, statsPorts } from './engine'
 
 /** The last request of each loop. Lost with a reload, which at most misses one rebuild. */
 const last = new Map<string, Step>()
@@ -22,4 +23,5 @@ export async function noteStep($: EngineInterface, agentId: string | undefined, 
   // After `/clear` there was nothing to write anew.
   if ((await $.session.usage()).startedAt > before.at) return
   await recordRebuild($, id, tokens.written)
+  await recordTokens(statsPorts($), { rebuilt: tokens.written })
 }

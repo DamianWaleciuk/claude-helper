@@ -1,4 +1,5 @@
 import type { On } from 'claude-code'
+import type { Engine } from 'claude-code/testing'
 import { expect, mock, test } from 'claude-code/testing'
   import { RULE } from '../src/shared/theme/colors'
 
@@ -40,12 +41,12 @@ const CONFIG = [
 
 const drawn = async (ui: { drawn: () => Promise<unknown> }) => JSON.stringify(await ui.drawn())
 
-const engine = (on: On, stored: Record<string, unknown> = {}, usage: object = USAGE, surfaces: string[] = [], { report = REPORT, env = {}, agents = [AGENT] }: { report?: string; env?: Record<string, string>; agents?: object[] } = {}) => {
+const engine = (on: On, stored: Record<string, unknown> = {}, usage: object = USAGE, surfaces: string[] = [], { report = REPORT, env = {}, agents = [AGENT], isStoreOwn = false }: { report?: string; env?: Record<string, string>; agents?: object[]; isStoreOwn?: boolean } = {}) => {
   const opened: string[] = []
   const ran: string[] = []
   const set: Record<string, unknown> = {}
   const clock = mock.clock(on, { now: NOW })
-  mock.store(on, stored)
+  if (!isStoreOwn) mock.store(on, stored)
   mock.env(on, { CLAUDE_CODE_EXECPATH: 'claude.exe', ...env })
   on('process.run', (_, e) => {
     ran.push(e.argv.join(' '))
@@ -63,7 +64,12 @@ const engine = (on: On, stored: Record<string, unknown> = {}, usage: object = US
     ran.push(`/${e.command} ${e.args}`)
     return { text: '' }
   })
-  on('session.usage', () => ({ value: usage }) as never)
+  /** How many times a breakdown was asked for. */
+  const asked = { count: 0 }
+  on('session.usage', (_, e) => {
+    if (e.breakdown) asked.count += 1
+    return { value: usage } as never
+  })
   on('agent.list', () => ({ value: agents }) as never)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', () => ({ value: { command: 'limits' } }))
@@ -81,7 +87,7 @@ const engine = (on: On, stored: Record<string, unknown> = {}, usage: object = US
     const left = opened.filter((id, i) => !id.startsWith('-') && opened.lastIndexOf(`-${id}`) < i)
     return { value: [...new Set(left)].map((id, i) => ({ id, title: id, isShown: i === 0, isFocused: false, isPlaced: true })) } as never
   })
-  return { clock, opened, ran, set }
+  return { clock, opened, ran, set, asked }
 }
 
 test('the panel: percentages, agents, and a countdown, on every surface', async ($, on) => {
@@ -148,6 +154,10 @@ test('the terminal keeps the own status line and opens no panel', async ($, on) 
   await low.unmount()
 })
 
+/** A press on a tab of the settings: a link in VS Code, a button elsewhere. */
+const tab = (id: string, surface = 'vscode') =>
+  (surface === 'vscode' ? { key: `section-${id}`, link: { href: `https://${id}.invalid` } } : { key: `section-${id}` }) as never
+
 test('a language chosen in the settings changes the panel', async ($, on) => {
   const { clock, opened } = engine(on)
   await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
@@ -158,6 +168,7 @@ test('a language chosen in the settings changes the panel', async ($, on) => {
   // The open pane gets its title in the new language.
   expect(opened).toEqual(['settings', 'settings'])
   expect(await ui.find({ type: 'Text', text: /^Tydzień$/ })).toBeDefined()
+  await ui.press(tab('content'))
   await ui.press({ key: 'shown-weekly' })
   // The preview follows at once.
   expect(await ui.find({ type: 'Text', text: /^Tydzień$/ })).toBeUndefined()
@@ -286,11 +297,63 @@ test('the settings draw on every surface, narrow and wide', async ($, on) => {
     for (const bodyColumns of [40, 80, 160]) {
       const { props, ...rest } = pane('settings')
       const ui = await $.ui.mount({ ...rest, props: { ...props, bodyColumns }, surface })
-      for (const text of [/^General$/, /^What is shown$/, /^Look$/, /^Preview$/]) expect(await ui.find({ type: 'Text', text })).toBeDefined()
-      expect((await ui.find({ key: 'warnings-normal' }))?.text).toContain('● normal 80/90%')
+      const heights = new Set<unknown>()
+      for (const [section, key, text] of [['content', 'shown-details', '✓ '], ['look', 'warnings-normal', '✓ normal 80/90%'], ['general', 'language-en', '✓ English']] as const) {
+        await ui.press(tab(section, surface))
+        const button = await ui.find({ key })
+        expect(button?.text).toContain(text)
+        heights.add((await ui.find({ key: 'rows' }))?.props['minHeight'])
+        // VS Code underlines a button without a frame.
+        expect(button?.props['plain']).toBeUndefined()
+        // The bars are over the settings, whichever are shown.
+        const all = await drawn(ui)
+        expect(all.indexOf('Context')).toBeGreaterThan(-1)
+        expect(all.indexOf('Context')).toBeLessThan(all.indexOf('section-general'))
+      }
+      expect(await ui.find({ key: 'warnings-normal' })).toBeUndefined()
+      // Every group is as high as the tallest, so nothing moves from one to another.
+      expect(heights.size).toBe(1)
+      expect([...heights][0]).toBeGreaterThan(5)
       await ui.unmount()
     }
   }
+})
+
+test('the minutes of the quiet row are in the words of the language', async ($, on) => {
+  engine(on, { settings: { stateAlert: 'all', language: 'ja' } })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  const ui = await $.ui.mount({ ...pane('settings'), surface: 'vscode' })
+  await ui.press(tab('alerts'))
+  expect((await ui.find({ key: 'done-5' }))?.text).toContain('5 分')
+  expect((await ui.find({ key: 'done-5' }))?.text).not.toContain('min')
+  await ui.unmount()
+})
+
+test('the group of alerts and advice holds the rows of the spec', async ($, on) => {
+  engine(on)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  const ui = await $.ui.mount({ ...pane('settings'), surface: 'vscode' })
+  expect(await ui.find({ key: 'alerts-limits' })).toBeUndefined()
+  await ui.press(tab('alerts'))
+  // No group passes the 14 lines VS Code shows of a pane.
+  expect((await ui.find({ key: 'rows' }))?.props['minHeight'] as number).toBeLessThanOrEqual(14)
+  for (const key of ['alerts-limits', 'alerts-cache', 'state-off', 'state-waiting', 'state-all', 'done-1', 'done-5', 'done-15', 'alerts-stuck', 'stats-advice', 'stats-projects', 'context-advice', 'handoff-hints']) {
+    expect(await ui.find({ key })).toBeDefined()
+  }
+  expect((await ui.find({ key: 'stats-projects' }))?.text).not.toContain('✓')
+  await ui.press({ key: 'stats-projects' })
+  expect((await ui.find({ key: 'stats-projects' }))?.text).toContain('✓')
+  await ui.press({ key: 'state-waiting' })
+  expect(await ui.find({ key: 'state-waiting' })).toBeDefined()
+  expect(await ui.find({ key: 'done-5' })).toBeUndefined()
+  await ui.unmount()
+  // The terminal tells nothing of the state of Claude.
+  const terminal = await $.ui.mount({ ...pane('settings'), surface: 'terminal' })
+  await terminal.press(tab('alerts', 'terminal'))
+  expect(await terminal.find({ key: 'alerts-stuck' })).toBeDefined()
+  expect(await terminal.find({ key: 'state-all' })).toBeUndefined()
+  expect(await terminal.find({ key: 'done-1' })).toBeUndefined()
+  await terminal.unmount()
 })
 
 test('settings an older version left in the session do not break the panel', async ($, on) => {
@@ -298,7 +361,7 @@ test('settings an older version left in the session do not break the panel', asy
   on('state.get', (_, e, next) =>
     e.key === 'settings' ? ({ value: { value: { language: 'pl', hidden: [] }, version: 1 } } as never) : next(e))
   const ui = await $.ui.mount({ ...pane('settings'), surface: 'vscode' })
-  expect(await ui.find({ type: 'Text', text: /^Wygląd$/ })).toBeDefined()
+  expect((await ui.find({ key: 'section-look' }))?.text).toContain('Wygląd')
   await ui.unmount()
   const bars = await $.ui.mount({ ...pane('usage'), surface: 'vscode' })
   expect(await bars.find({ type: 'Text' })).toBeDefined()
@@ -314,6 +377,7 @@ test('an account with no limit of a model shows none, nor a switch for it', asyn
   expect(await ui.find({ type: 'Text', text: /^Fable$/ })).toBeUndefined()
   await ui.unmount()
   const settings = await $.ui.mount({ ...pane('settings'), surface: 'vscode' })
+  await settings.press(tab('content'))
   expect(await settings.find({ key: 'shown-weekly' })).toBeDefined()
   expect(await settings.find({ key: 'shown-models' })).toBeUndefined()
   await settings.unmount()
@@ -337,6 +401,7 @@ test('the settings change Claude Code itself, only on a press', async ($, on) =>
   await clock.settle()
   const ui = await $.ui.mount({ ...pane('settings'), surface: 'vscode' })
   expect(set).toEqual({})
+  await ui.press(tab('claude'))
   // Held by the organization, or not for this panel.
   expect(await ui.find({ key: 'claude-tips' })).toBeUndefined()
   expect(await ui.find({ key: 'claude-theme-dark' })).toBeUndefined()
@@ -348,9 +413,9 @@ test('the settings change Claude Code itself, only on a press', async ($, on) =>
   await ui.press({ key: 'claude-window-auto' })
   expect(ran.at(-1)).toBe('/autocompact auto')
   await ui.press({ key: 'claude-model-sonnet' })
-  expect((await ui.find({ key: 'claude-model-sonnet' }))?.text).toContain('●')
+  expect((await ui.find({ key: 'claude-model-sonnet' }))?.text).toContain('✓')
   await ui.press({ key: 'claude-autoCompact' })
-  expect((await ui.find({ key: 'claude-autoCompact' }))?.text).toContain('☐')
+  expect((await ui.find({ key: 'claude-autoCompact' }))?.text).not.toContain('✓')
   // No size to choose while it is off.
   expect(await ui.find({ key: 'claude-window-auto' })).toBeUndefined()
   expect(set).toEqual({ model: 'sonnet', autoCompact: false })
@@ -465,11 +530,107 @@ test('a limit that runs out is told once, and its reset by one window alone', as
   })
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await clock.advance(60_000)
-  expect(toasts).toEqual(['Session · At this pace: runs out in 43m'])
+  expect(toasts).toEqual(['Session · At this pace: runs out in 43m · /limits handoff keeps the state of the work'])
   expect(notes).toEqual([])
   await clock.advance(HOUR)
   expect(notes).toEqual(['Limits: Session: the limit is reset'])
   expect(toasts.length).toBe(1)
+})
+
+/** Two weeks of a store in which agents took 80% of the last one; January 10 is the day. */
+const AGENTS_WEEKS = {
+  'tokens-1': {
+    '2026-01-01': { input: 10, output: 1, cache: 1, usd: 5 },
+    '2026-01-03': { input: 10, output: 1, cache: 1, usd: 5 },
+    '2026-01-08': { input: 10, output: 1, cache: 1, usd: 10, mainUsd: 2, agentsUsd: 8 },
+  },
+}
+/** Limits far from running out, so that only the advice is said. */
+const CALM = { ...USAGE, rateLimits: [{ kind: 'five_hour', percentUsed: 5, resetsAt: iso(NOW + 2 * HOUR) }, { kind: 'seven_day', percentUsed: 1, resetsAt: iso(NOW + 76 * HOUR) }] }
+const adviceToasts = async ($: Engine, on: On, stored: Record<string, unknown>, usage: object = CALM, isStoreOwn = false) => {
+  const { clock } = engine(on, stored, usage, ['terminal'], { report: '', isStoreOwn })
+  const toasts: string[] = []
+  on('ui.toast', (_, e) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  return { clock, toasts }
+}
+
+test('the advice of the week is the first line of the statistics, and is toasted in a weekly window', async ($, on) => {
+  const { clock, toasts } = await adviceToasts($, on, AGENTS_WEEKS)
+  await clock.advance(60_000)
+  await clock.advance(60_000)
+  expect(toasts).toEqual(['Agents took 80% of the week'])
+  const ui = await $.ui.mount({ ...pane('stats'), surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /^This week: Agents took 80% of the week$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a new weekly window toasts the advice again', async ($, on) => {
+  // A store of our own, in which another session writes the limits of the next window.
+  const stored: Record<string, unknown> = { ...AGENTS_WEEKS }
+  const versions = new Map<string, number>()
+  on('store.get', (_, e) => (e.isVersioned ? { value: stored[e.key], version: versions.get(e.key) ?? 0 } : { value: stored[e.key] }) as never)
+  on('store.set', (_, e) => {
+    const version = (versions.get(e.key) ?? 0) + 1
+    versions.set(e.key, version)
+    stored[e.key] = JSON.parse(JSON.stringify(e.value))
+    return { value: { isSet: true, version } } as never
+  })
+  const { clock, toasts } = await adviceToasts($, on, {}, CALM, true)
+  await clock.advance(60_000)
+  expect(toasts).toEqual(['Agents took 80% of the week'])
+  stored['usage-limits-1'] = { takenAt: NOW + 120_000, windows: [{ kind: 'seven_day', percent: 1, resetsAt: NOW + (76 + 168) * HOUR }] }
+  await clock.advance(5 * 60_000)
+  expect(toasts).toEqual(['Agents took 80% of the week', 'Agents took 80% of the week'])
+})
+
+test('an advice that fails to read never stops a limit alert', async ($, on) => {
+  const soon = { ...USAGE, rateLimits: [{ kind: 'five_hour', percentUsed: 85, resetsAt: iso(NOW + HOUR) }, { kind: 'seven_day', percentUsed: 1, resetsAt: iso(NOW + 76 * HOUR) }] }
+  const { clock } = engine(on, {}, soon, ['terminal'], { report: '', isStoreOwn: true })
+  on('store.get', (_, e) => {
+    if (e.key === 'tokens-1') throw new Error('damaged')
+    return (e.isVersioned ? { value: undefined, version: 0 } : { value: undefined }) as never
+  })
+  on('store.set', () => ({ value: { isSet: true, version: 1 } }) as never)
+  const toasts: string[] = []
+  on('ui.toast', (_, e) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.advance(60_000)
+  expect(toasts).toEqual(['Session · At this pace: runs out in 43m · /limits handoff keeps the state of the work'])
+})
+
+test('with the advice off nothing is drawn, toasted or claimed', async ($, on) => {
+  // A store of our own, to see what is written to it.
+  const stored: Record<string, unknown> = { ...AGENTS_WEEKS, settings: { hasAdvice: false } }
+  const written: string[] = []
+  on('store.get', (_, e) => (e.isVersioned ? { value: stored[e.key], version: 1 } : { value: stored[e.key] }) as never)
+  on('store.set', (_, e) => {
+    written.push(e.key)
+    return { value: { isSet: true, version: 2 } } as never
+  })
+  const { clock, toasts } = await adviceToasts($, on, {}, CALM, true)
+  await clock.advance(120_000)
+  expect(toasts).toEqual([])
+  const ui = await $.ui.mount({ ...pane('stats'), surface: 'terminal' })
+  expect(await drawn(ui)).not.toContain('Agents took')
+  await ui.unmount()
+  expect(written.filter(key => key.startsWith('alerts'))).toEqual([])
+})
+
+test('a store of three days says nothing of the week', async ($, on) => {
+  const three = { 'tokens-1': { '2026-01-08': { input: 1, output: 1, cache: 1, usd: 10, agentsUsd: 9 }, '2026-01-10': { input: 1, output: 1, cache: 1, usd: 10, agentsUsd: 9 } } }
+  const { clock, toasts } = await adviceToasts($, on, three)
+  await clock.advance(120_000)
+  expect(toasts).toEqual([])
+  const ui = await $.ui.mount({ ...pane('stats'), surface: 'terminal' })
+  expect(await drawn(ui)).not.toContain('This week')
+  await ui.unmount()
 })
 
 test('with alerts off, or nothing to draw on, no word is said', async ($, on) => {
@@ -512,4 +673,655 @@ test('an expired cache is told as the person begins to type, once', async ($, on
   await type()
   await type()
   expect(toasts).toEqual(['The prompt cache expired: your next message writes 170k tokens again.'])
+})
+
+/** Turns that end in the directory `where.cwd` holds at the moment, each with the cost since the last. */
+const projectEngine = (on: On, stored: Record<string, unknown>, where: { cwd: string; repo?: { root: string; name: string | null } }, isStoreOwn = false) => {
+  const usage = { ...USAGE, cost: { usd: 0 } }
+  const made = engine(on, stored, usage, [], { isStoreOwn })
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  on('session.cwd', () => ({ value: where.cwd }) as never)
+  on('session.repo', () => ({ value: where.repo ? { ...where.repo, remote: null, internal: false } : null }) as never)
+  const turn = { answer: '', durationMs: 1, isAborted: false, reason: 'answer', usage: { input_tokens: 1, cache_creation_input_tokens: 0, output_tokens: 1, cache_read_input_tokens: 0, model: 'm' } } as const
+  return { ...made, usage, turn }
+}
+
+const ON = { settings: { hasProjects: true } }
+/** What the pane of the statistics draws as the cells of the table of one project. */
+const rowOf = async (ui: { drawn: () => Promise<unknown> }, name: string) => {
+  const text = await drawn(ui)
+  const at = text.indexOf(`"${name}"`)
+  return at < 0 ? null : text.slice(at, at + 1500)
+}
+
+test('turns are counted by project, and a project is told by its name', async ($, on) => {
+  const where = { cwd: 'C:\\work\\my app' }
+  const { clock, usage, turn } = projectEngine(on, ON, where)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  for (const [n, cost] of [[1, 1], [2, 2]] as const) {
+    usage.cost.usd = cost
+    await $.turn.complete({ ...turn, turnId: String(n) })
+  }
+  where.cwd = '/home/a/other/'
+  usage.cost.usd = 5
+  await $.turn.complete({ ...turn, turnId: '3' })
+  const ui = await $.ui.mount({ ...pane('stats'), surface: 'vscode' })
+  expect(await rowOf(ui, 'my app')).toContain('"$2.00"')
+  expect(await rowOf(ui, 'other')).toContain('"$3.00"')
+  // The shares are of the 30 days' cost, in the first table of projects.
+  expect(await rowOf(ui, 'other')).toContain('"60%"')
+  expect(await rowOf(ui, 'my app')).toContain('"40%"')
+  await ui.unmount()
+})
+
+// Review Focus (2): two windows end turns together in one project, and both sums are in the store.
+test('turns that end together in one project lose nothing', async ($, on) => {
+  const { clock, usage, turn } = projectEngine(on, ON, { cwd: '/work/a' }, true)
+  // A store of our own, versioned as the engine's is. Each read waits, so all the turns read before any writes: every one but the first must try again.
+  const held = new Map<string, { value: unknown; version: number }>([['settings', { value: ON.settings, version: 1 }]])
+  const later = async () => {
+    for (let i = 0; i < 5; i += 1) await Promise.resolve()
+  }
+  on('store.get', async (_, e) => {
+    await later()
+    const one = held.get(e.key)
+    return (e.isVersioned ? { value: one?.value, version: one?.version ?? 0 } : { value: one?.value }) as never
+  })
+  on('store.set', (_, e) => {
+    const one = held.get(e.key)
+    if (e.ifVersion !== undefined && e.ifVersion !== (one?.version ?? 0)) return { value: { isSet: false, version: one?.version ?? 0 } } as never
+    const version = (one?.version ?? 0) + 1
+    held.set(e.key, { value: JSON.parse(JSON.stringify(e.value)), version })
+    return { value: { isSet: true, version } } as never
+  })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  usage.cost.usd = 3
+  await Promise.all(['1', '2', '3'].map(turnId => $.turn.complete({ ...turn, turnId })))
+  // The cost goes to one turn, the tokens to every one: a dropped write shows in whatever order they ran.
+  const projects = held.get('projects-1')?.value as Record<string, { days: Record<string, { input: number; output: number; usd: number }> }>
+  expect(projects['/work/a']?.days['2026-01-10']).toMatchObject({ input: 3, output: 3, usd: 3 })
+  const ui = await $.ui.mount({ ...pane('stats'), surface: 'vscode' })
+  // The cost is taken once between them; all three turns are in the one project.
+  expect(await rowOf(ui, 'a')).toContain('"$3.00"')
+  await ui.unmount()
+})
+
+// Review Focus (3): a store an older version left, or damaged, reads as nothing and throws nothing.
+test('a damaged store of projects reads as nothing, and counting goes on', async ($, on) => {
+  const { clock, usage, turn } = projectEngine(on, { 'projects-1': { a: 1, b: { name: 5, days: {} } }, ...ON }, { cwd: '/work/a' })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  const empty = await $.ui.mount({ ...pane('stats'), surface: 'vscode' })
+  await empty.unmount()
+  usage.cost.usd = 1
+  await $.turn.complete({ ...turn, turnId: '1' })
+  const ui = await $.ui.mount({ ...pane('stats'), surface: 'vscode' })
+  expect(await rowOf(ui, 'a')).toContain('"$1.00"')
+  await ui.unmount()
+})
+
+const SEVEN = Object.fromEntries(
+  Array.from({ length: 7 }, (_, n) => [`k${n}`, { name: `proj-${n}`, days: { '2026-01-09': { input: 1, output: 1, cache: 1, usd: n + 1 } } }]),
+)
+
+test('with the setting off the statistics draw no table of projects', async ($, on) => {
+  const { clock } = engine(on, { 'projects-1': SEVEN, settings: { hasProjects: false } })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount({ ...pane('stats'), surface: 'vscode' })
+  expect(await drawn(ui)).not.toContain('proj-')
+  await ui.unmount()
+})
+
+test('with it on the five heaviest are drawn by name and the rest in a row of the others', async ($, on) => {
+  const { clock } = engine(on, { 'projects-1': SEVEN, ...ON })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount({ ...pane('stats'), surface: 'vscode' })
+  const text = await drawn(ui)
+  expect(text).toContain('"proj-6"')
+  expect(text).toContain('"others"')
+  expect(text).not.toContain('"proj-0"')
+  // The month view draws the month's projects in a card of its own.
+  expect(await ui.find({ type: 'Text', text: /^Projects · January 2026$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+/** What the session says of itself, with the notifications and toasts it brings. */
+const stateEngine = (on: On, surfaces: string[], stored: Record<string, unknown> = {}) => {
+  const made = engine(on, stored, USAGE, surfaces)
+  const notes: { text: string; title?: string; key?: string; delayMs?: number; untilBack?: boolean }[] = []
+  const cancelled: string[] = []
+  const toasts: string[] = []
+  const order: string[] = []
+  on('ui.notify', (_, e) => {
+    order.push('notify')
+    notes.push({ text: e.text, title: e.title, key: e.key, delayMs: e.delayMs, untilBack: e.untilBack })
+    return { value: { isSent: true, channel: 'client' } } as never
+  })
+  on('session.state', (_, e) => ({ status: e.status }))
+  on('ui.cancelNotify', (_, e) => {
+    order.push('cancel')
+    cancelled.push(e.key)
+    return { value: undefined } as never
+  })
+  on('ui.toast', (_, e) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  return { ...made, notes, cancelled, toasts, order }
+}
+
+test('a turn of 16 minutes ends in one notification under one key, and a new turn takes it back', async ($, on) => {
+  const { clock, notes, cancelled } = stateEngine(on, ['vscode'])
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await $.session.state({ status: 'busy' })
+  await clock.advance(16 * 60_000)
+  await $.session.state({ status: 'idle' })
+  await clock.settle()
+  expect(notes).toEqual([{ text: 'Claude is done', title: 'Claude', key: 'state', delayMs: 15_000, untilBack: true }])
+  await $.session.state({ status: 'busy' })
+  await clock.settle()
+  expect(cancelled.at(-1)).toBe('state')
+})
+
+test('idle and then busy back to back: the cancel comes last', async ($, on) => {
+  const { clock, order } = stateEngine(on, ['vscode'])
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await $.session.state({ status: 'busy' })
+  await clock.advance(16 * 60_000)
+  await Promise.all([$.session.state({ status: 'idle' }), $.session.state({ status: 'busy' })])
+  await clock.settle()
+  expect(order).toContain('notify')
+  expect(order.at(-1)).toBe('cancel')
+})
+
+// Review Focus: the same raise twice, as after a reload with nothing heard, goes under one key.
+test('a question under the same state twice goes under one key', async ($, on) => {
+  const { clock, notes } = stateEngine(on, ['desktop'])
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.session.state({ status: 'busy' })
+  await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+  await clock.settle()
+  await $.session.state({ status: 'waiting', waitingFor: 'input needed' })
+  await clock.settle()
+  await $.session.state({ status: 'waiting', waitingFor: 'input needed' })
+  await clock.settle()
+  expect(notes.map(one => `${one.key}: ${one.text}`)).toEqual(['state: Claude waits for your consent', 'state: Claude waits for your answer', 'state: Claude waits for your answer'])
+})
+
+const silent = (name: string, surfaces: string[], stored: Record<string, unknown>) =>
+  test(name, async ($, on) => {
+    const { clock, notes } = stateEngine(on, surfaces, stored)
+    await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+    await $.session.state({ status: 'busy' })
+    await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+    await clock.advance(2 * 60_000)
+    await $.session.state({ status: 'idle' })
+    await clock.settle()
+    expect(notes).toEqual([])
+  })
+silent('on the terminal no notification is sent', ['terminal'], {})
+silent('with the alert off no notification is sent', ['vscode'], { settings: { stateAlert: 'off' } })
+silent('with no surface no notification is sent', [], {})
+
+const NOT_JUDGED = "Auto mode's safety check did not answer, so Claude may stop or ask you before a tool call. It is Claude Code's check, not this plugin's. To change the mode: /limits settings → Claude Code."
+
+/** An engine whose classifier gives `state.verdict` (changeable); only the word of the outage counts among the toasts. A plugin's own ask is covered by the domain test: the engine answers beneath, not as a plugin here. */
+const stuckEngine = (on: On, surfaces: string[]) => {
+  const { clock, toasts: said } = stateEngine(on, surfaces)
+  const toasts = { get all() { return said.filter(one => one.startsWith("Auto mode's")) } }
+  const state: { verdict: { decision: 'allow' | 'deny' | 'ask'; plugin?: string } } = { verdict: { decision: 'ask' } }
+  on('tool.judge', () => state.verdict as never)
+  return { clock, toasts, state }
+}
+const judgeOf = ($: { tool: { judge: (input: never) => Promise<{ decision: string }> } }) => (extra: object = {}) =>
+  $.tool.judge({ tool: 'Bash', input: { command: 'ls' }, tool_use_id: 't1', ...extra } as never)
+
+test('an unjudged call is told once, and its verdict is never changed', async ($, on) => {
+  const s = stuckEngine(on, ['vscode'])
+  const judge = judgeOf($ as never)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  expect((await judge()).decision).toBe('ask')
+  await s.clock.settle()
+  await s.clock.advance(61_000)
+  expect((await judge()).decision).toBe('ask')
+  await s.clock.advance(60 * 60_000)
+  await judge()
+  await s.clock.settle()
+  expect(s.toasts.all).toEqual([NOT_JUDGED])
+})
+
+test('an unjudged call after the classifier judged again is told again', async ($, on) => {
+  const s = stuckEngine(on, ['vscode'])
+  const judge = judgeOf($ as never)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await judge()
+  await s.clock.settle()
+  s.state.verdict = { decision: 'allow' }
+  expect((await judge()).decision).toBe('allow')
+  s.state.verdict = { decision: 'ask' }
+  await judge()
+  await s.clock.settle()
+  expect(s.toasts.all).toEqual([NOT_JUDGED, NOT_JUDGED])
+})
+
+test('an unjudged call of an agent tells nothing and ends nothing', async ($, on) => {
+  const s = stuckEngine(on, ['vscode'])
+  const judge = judgeOf($ as never)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await judge({ agentId: 'a1' })
+  await s.clock.settle()
+  expect(s.toasts.all).toEqual([])
+  await judge()
+  await s.clock.settle()
+  s.state.verdict = { decision: 'allow' }
+  await judge({ agentId: 'a1' })
+  s.state.verdict = { decision: 'ask' }
+  await judge()
+  await s.clock.settle()
+  expect(s.toasts.all).toEqual([NOT_JUDGED])
+})
+
+test('with the stuck alert off, an unjudged call tells nothing', async ($, on) => {
+  const { clock, toasts } = stateEngine(on, ['vscode'], { settings: { hasStuckAlert: false } })
+  on('tool.judge', () => ({ decision: 'ask' }) as never)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await $.tool.judge({ tool: 'Bash', input: {}, tool_use_id: 't1' } as never)
+  await clock.settle()
+  expect(toasts).toEqual([])
+})
+
+// What fills the context: the breakdown of the engine, as `/context` has it.
+const BREAKDOWN = {
+  autoCompactThreshold: 167_000,
+  categories: [
+    { id: 'system_tools', tokens: 15_000 }, { id: 'mcp_tools', tokens: 22_000 }, { id: 'skills', tokens: 3_000 },
+    { id: 'memory_files', tokens: 2_000 }, { id: 'messages', tokens: 90_000 }, { id: 'free_space', tokens: 700_000 },
+  ],
+  mcpTools: [
+    { name: 'mcp__linear__a', serverName: 'linear', tokens: 6_000, isLoaded: true },
+    { name: 'mcp__linear__b', serverName: 'linear', tokens: 6_000, isLoaded: true },
+    { name: 'mcp__linear__c', serverName: 'linear', tokens: 6_000, isLoaded: true },
+    { name: 'mcp__github__issue', serverName: 'github', tokens: 4_000, isLoaded: true },
+  ],
+  memoryFiles: [{ path: 'C:\\work\\app\\CLAUDE.md', tokens: 1_200 }, { path: '/home/me/.claude/notes.md', tokens: 800 }],
+  messageBreakdown: {
+    toolResultTokens: 62_000,
+    toolCallsByType: [{ name: 'Bash', resultTokens: 50_000 }, { name: 'Read', resultTokens: 12_000 }, { name: 'mcp__github__issue', resultTokens: 0 }],
+  },
+}
+const contextEngine = (on: On, stored: Record<string, unknown> = {}) => {
+  const usage = { ...USAGE, context: { ...USAGE.context, breakdown: BREAKDOWN } }
+  return { ...engine(on, stored, usage), usage }
+}
+
+test('/limits context draws the parts and the advice, on every surface, narrow and wide', async ($, on) => {
+  const { opened } = contextEngine(on)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await $.command.run({ command: 'limits', args: 'context' } as never)
+  expect(opened).toContain('context')
+  for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
+    for (const bodyColumns of [40, 160]) {
+      const { props, ...rest } = pane('context')
+      const ui = await $.ui.mount({ ...rest, props: { ...props, bodyColumns }, surface })
+      const all = await drawn(ui)
+      for (const text of ['Tool results', 'Conversation', 'MCP servers', 'Server linear: 18k tokens, not used in this conversation'])
+        expect(all).toContain(text)
+      // Narrow, there is no list of the largest: the advice and the parts are the one card that stands in 14 lines.
+      for (const text of ['Largest', '"Bash"']) (bodyColumns < 120 ? expect(all).not : expect(all)).toContain(text)
+      // The bar of the context is on top, and the pane has no more than the three items an advice leaves room for.
+      expect(all.indexOf('23%')).toBeGreaterThan(-1)
+      expect(all).not.toContain('"github"')
+      await ui.unmount()
+    }
+  }
+})
+
+test('narrow, the pane keeps six parts and the advice under the bar, and no items', async ($, on) => {
+  const extra = [{ id: 'custom_agents', tokens: 1_500 }, { id: 'system_prompt', tokens: 1_000 }]
+  const usage = { ...USAGE, context: { ...USAGE.context, breakdown: { ...BREAKDOWN, categories: [...BREAKDOWN.categories, ...extra] } } }
+  engine(on, {}, usage)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await $.command.run({ command: 'limits', args: 'context' } as never)
+  const names = ['Conversation', 'Tool results', 'MCP servers', 'Built-in tools', 'Skills', 'Memory files', 'Agents', 'System prompt']
+  const count = async (bodyColumns: number) => {
+    const { props, ...rest } = pane('context')
+    const ui = await $.ui.mount({ ...rest, props: { ...props, bodyColumns }, surface: 'vscode' })
+    const all = await drawn(ui)
+    await ui.unmount()
+    return { all, shown: names.filter(name => all.includes(`"${name}"`)).length }
+  }
+  // Lines: the frame 3, the bar 1, the advice 2 and one for each part: 12 in the narrow whole, 14 are the most VS Code draws.
+  const narrow = await count(40)
+  expect(narrow.shown).toBe(6)
+  expect(narrow.all).toContain('not used in this conversation')
+  expect(narrow.all).not.toContain('Largest')
+  expect((await count(160)).shown).toBe(8)
+})
+
+test('with the advice off the pane has five items and no advice', async ($, on) => {
+  contextEngine(on, { settings: { hasContextAdvice: false } })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await $.command.run({ command: 'limits', args: 'context' } as never)
+  const ui = await $.ui.mount({ ...pane('context'), surface: 'vscode' })
+  const all = await drawn(ui)
+  expect(all).not.toContain('not used in this conversation')
+  for (const name of ['Bash', 'linear', 'Read', 'github', 'CLAUDE.md']) expect(all).toContain(`"${name}"`)
+  expect(all).not.toContain('notes.md')
+  await ui.unmount()
+})
+
+test('a turn that ends reads the breakdown only with the pane open, and only of the main loop', async ($, on) => {
+  const { asked, clock, usage } = contextEngine(on)
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  const turn = { answer: '', durationMs: 1, isAborted: false, reason: 'answer' } as const
+  const before = asked.count
+  await $.turn.complete({ ...turn, turnId: '1' })
+  await clock.settle()
+  // Closed: no breakdown for it.
+  expect(asked.count).toBe(before)
+  await $.command.run({ command: 'limits', args: 'context' } as never)
+  const opening = asked.count
+  expect(opening).toBeGreaterThan(before)
+  await $.turn.complete({ ...turn, turnId: '2', agentId: 'a1' } as never)
+  expect(asked.count).toBe(opening)
+  usage.context.breakdown = { ...BREAKDOWN, messageBreakdown: { ...BREAKDOWN.messageBreakdown, toolCallsByType: [{ name: 'Grep', resultTokens: 9_000 }] } }
+  await $.turn.complete({ ...turn, turnId: '3' })
+  expect(asked.count).toBeGreaterThan(opening)
+  const ui = await $.ui.mount({ ...pane('context'), surface: 'vscode' })
+  expect(await drawn(ui)).toContain('"Grep"')
+  await ui.unmount()
+})
+
+// The note of the work: `/limits handoff` asks, the next main turn is the note, `/limits resume` fills the box.
+const NOTE_TEXT = 'Goal: ship 0.6. Next: tests.'
+const HANDOFF_KEY = 'handoff-1'
+const handoffEngine = (on: On, stored: Record<string, unknown>, where: { cwd: string } = { cwd: '/work/a' }, surfaces: string[] = ['vscode']) => {
+  const usage = { ...USAGE, cost: { usd: 0 } }
+  const { clock } = engine(on, stored, usage, surfaces)
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  on('session.cwd', () => ({ value: where.cwd }) as never)
+  on('session.repo', () => ({ value: null }) as never)
+  const toasts: string[] = []
+  const submitted: string[] = []
+  const filled: string[] = []
+  const box = { isFilled: true, dropSubmit: false }
+  on('ui.toast', (_, e) => {
+    // The limits of USAGE are told too; here only the words of the note count.
+    if (!e.text.includes('At this pace')) toasts.push(e.text)
+    return { value: undefined }
+  })
+  on('prompt.submit', (_, e) => {
+    if (box.dropSubmit) return { drop: 'a limit was reached' }
+    submitted.push(e.text)
+    return { text: e.text }
+  })
+  on('prompt.fill', (_, e) => {
+    filled.push(e.text)
+    return { isFilled: box.isFilled } as never
+  })
+  const turn = { answer: '', durationMs: 1, isAborted: false, reason: 'answer', usage: { input_tokens: 1, cache_creation_input_tokens: 0, output_tokens: 1, cache_read_input_tokens: 0, model: 'm' } } as const
+  return { clock, toasts, submitted, filled, box, turn }
+}
+const limits = async ($: { command: { run: (e: never) => Promise<unknown> } }, args: string, clock?: { advance: (ms: number) => Promise<unknown> }) => {
+  const { text } = (await $.command.run({ command: 'limits', args } as never)) as { text: string }
+  // The test kit runs the command as another plugin's, which the engine will not let submit from inside it: the prompt then goes out on the next tick.
+  await clock?.advance(10)
+
+  return text
+}
+
+test('/limits handoff asks, and the answer of the next main turn is kept for the project', async ($, on) => {
+  const where = { cwd: '/work/a' }
+  const { clock, toasts, submitted, filled, turn } = handoffEngine(on, {}, where)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  expect(await limits($, 'handoff', clock)).toBe('Asked Claude for a note of the work.')
+  expect(submitted).toHaveLength(1)
+  expect(submitted[0]).toContain('Write a handoff note')
+  await $.turn.complete({ ...turn, turnId: '1', answer: NOTE_TEXT })
+  expect(toasts).toContain('The note is saved. In a new conversation: /limits resume')
+  // Only the turn that was asked for: a later one changes nothing.
+  await $.turn.complete({ ...turn, turnId: '2', answer: 'something else' })
+  where.cwd = '/work/b'
+  expect(await limits($, 'resume')).toBe('There is no note for this project.')
+  where.cwd = '/work/a'
+  expect(await limits($, 'resume')).toBe('The note is in the prompt box.')
+  expect(filled).toEqual([NOTE_TEXT])
+})
+
+// Review Focus: /limits handoff, then the turn is aborted, answers nothing, or an agent's turn ends first: no note is saved, and an older note stays.
+test('an aborted turn, an empty answer and an agent first save no note, and the older note stays', async ($, on) => {
+  const older = { '/work/a': { text: 'older', at: NOW, isUsed: false, isTold: true } }
+  const { clock, toasts, filled, turn } = handoffEngine(on, { [HANDOFF_KEY]: older })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  await limits($, 'handoff', clock)
+  await $.turn.complete({ ...turn, turnId: '1', answer: NOTE_TEXT, isAborted: true })
+  expect(toasts).toContain('No note was saved: the turn gave none.')
+  await limits($, 'handoff', clock)
+  await $.turn.complete({ ...turn, turnId: '2', answer: '  \n ' })
+  // An agent's turn ends first and saves nothing; the main one after it still does.
+  await limits($, 'handoff', clock)
+  await $.turn.complete({ ...turn, turnId: '3', agentId: 'agent-1', answer: 'agent says' } as never)
+  expect(toasts.filter(text => text.startsWith('The note is saved'))).toEqual([])
+  // So far the older note is the one the box gets.
+  expect(await limits($, 'resume')).toBe('The note is in the prompt box.')
+  expect(filled).toEqual(['older'])
+  await $.turn.complete({ ...turn, turnId: '4', answer: NOTE_TEXT })
+  expect(toasts.filter(text => text.startsWith('The note is saved'))).toHaveLength(1)
+  expect(await limits($, 'resume')).toBe('The note is in the prompt box.')
+  expect(filled).toEqual(['older', NOTE_TEXT])
+})
+
+test('/limits handoff while a turn runs asks nothing, and the running turn is no note', async ($, on) => {
+  const { clock, toasts, submitted, turn } = handoffEngine(on, {})
+  const info = { state: { status: 'busy' } }
+  on('session.info', () => ({ value: info }) as never)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  expect(await limits($, 'handoff', clock)).toBe('Claude is working: run /limits handoff when it is idle.')
+  expect(submitted).toEqual([])
+  await $.turn.complete({ ...turn, turnId: '1', answer: NOTE_TEXT })
+  expect(toasts.filter(text => text.startsWith('The note is saved'))).toEqual([])
+  info.state.status = 'idle'
+  expect(await limits($, 'handoff', clock)).toBe('Asked Claude for a note of the work.')
+  expect(submitted).toHaveLength(1)
+})
+
+test('a prompt that was dropped leaves no flag: the next turn is no note', async ($, on) => {
+  const older = { '/work/a': { text: 'older', at: NOW, isUsed: false, isTold: true } }
+  const { clock, toasts, filled, turn, box } = handoffEngine(on, { [HANDOFF_KEY]: older })
+  box.dropSubmit = true
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  await limits($, 'handoff', clock)
+  await $.turn.complete({ ...turn, turnId: '1', answer: NOTE_TEXT })
+  expect(toasts.filter(text => text.startsWith('The note is saved'))).toEqual([])
+  await limits($, 'resume')
+  expect(filled).toEqual(['older'])
+})
+
+test('a new session in the project tells of the note once, and /limits resume fills it once', async ($, on) => {
+  const stored = { [HANDOFF_KEY]: { '/work/a': { text: NOTE_TEXT, at: NOW - 6 * 86_400_000, isUsed: false, isTold: false } } }
+  const { clock, toasts, filled } = handoffEngine(on, stored)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.advance(10_000)
+  expect(toasts.filter(text => text.includes('/limits resume'))).toEqual(['A note of the last work is kept: /limits resume'])
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.advance(10_000)
+  expect(toasts.filter(text => text.includes('/limits resume'))).toHaveLength(1)
+  expect(await limits($, 'resume')).toBe('The note is in the prompt box.')
+  expect(filled).toEqual([NOTE_TEXT])
+  expect(await limits($, 'resume')).toBe('There is no note for this project.')
+})
+
+test('another project sees no note, and a box that cannot take it keeps the note', async ($, on) => {
+  const stored = { [HANDOFF_KEY]: { '/work/a': { text: NOTE_TEXT, at: NOW, isUsed: false, isTold: false } } }
+  const where = { cwd: '/work/b' }
+  const { clock, toasts, box } = handoffEngine(on, stored, where)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.advance(10_000)
+  expect(toasts).toEqual([])
+  expect(await limits($, 'resume')).toBe('There is no note for this project.')
+  where.cwd = '/work/a'
+  box.isFilled = false
+  expect(await limits($, 'resume')).toBe('There is no room for the panel.')
+  box.isFilled = true
+  expect(await limits($, 'resume')).toBe('The note is in the prompt box.')
+})
+
+test('with the hints off no toast is made at the start, and both commands still work', async ($, on) => {
+  const stored = { settings: { hasHandoff: false }, [HANDOFF_KEY]: { '/work/a': { text: NOTE_TEXT, at: NOW, isUsed: false, isTold: false } } }
+  const { clock, toasts, filled, turn } = handoffEngine(on, stored)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.advance(10_000)
+  expect(toasts).toEqual([])
+  expect(await limits($, 'resume')).toBe('The note is in the prompt box.')
+  expect(filled).toEqual([NOTE_TEXT])
+  await limits($, 'handoff', clock)
+  await $.turn.complete({ ...turn, turnId: '1', answer: 'new note' })
+  expect(await limits($, 'resume')).toBe('The note is in the prompt box.')
+  expect(filled).toEqual([NOTE_TEXT, 'new note'])
+})
+
+// Review Focus: a store an older version left: no handoff-1, damaged values. Each reads as nothing, and nothing throws.
+for (const [name, held] of [['none', undefined], ['a string', 'x'], ['damaged notes', { '/work/a': { text: 5 }, other: null }]] as const) {
+  test(`a store with ${name} reads as no note, and nothing throws`, async ($, on) => {
+    const { clock, toasts } = handoffEngine(on, held === undefined ? {} : { [HANDOFF_KEY]: held })
+    await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+    await clock.advance(10_000)
+    expect(toasts).toEqual([])
+    expect(await limits($, 'resume')).toBe('There is no note for this project.')
+  })
+}
+
+test('the toast of a limit that runs out has the hint, the expired cache has none, and it goes with the setting', async ($, on) => {
+  const soon = { ...USAGE, rateLimits: [{ kind: 'five_hour', percentUsed: 85, resetsAt: iso(NOW + HOUR) }] }
+  const { clock } = engine(on, { settings: { hasHandoff: false } }, soon, ['terminal'], { report: '' })
+  const toasts: string[] = []
+  on('ui.toast', (_, e) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.advance(60_000)
+  expect(toasts).toEqual(['Session · At this pace: runs out in 43m'])
+})
+
+// The whole plugin: what no single feature pins.
+test('settings with none of the new keys draw every pane, on every surface', async ($, on) => {
+  engine(on, { settings: { language: 'en', hidden: [] } }, { ...USAGE, context: { ...USAGE.context, breakdown: BREAKDOWN } })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
+    for (const id of ['usage', 'stats', 'settings', 'context']) {
+      const ui = await $.ui.mount({ ...pane(id), surface })
+      expect((await drawn(ui)).length).toBeGreaterThan(50)
+      await ui.unmount()
+    }
+  }
+})
+
+test('a session with nothing to draw on sends no notification or toast, claims nothing and saves no note unasked', async ($, on) => {
+  const soon = { ...USAGE, rateLimits: [{ kind: 'five_hour', percentUsed: 85, resetsAt: iso(NOW + HOUR) }, { kind: 'seven_day', percentUsed: 1, resetsAt: iso(NOW + 76 * HOUR) }] }
+  const written: string[] = []
+  const { clock } = engine(on, { ...AGENTS_WEEKS }, soon, [], { report: '', isStoreOwn: true })
+  const kept: Record<string, unknown> = { ...AGENTS_WEEKS }
+  on('store.get', (_, e) => (e.isVersioned ? { value: kept[e.key], version: 0 } : { value: kept[e.key] }) as never)
+  on('store.set', (_, e) => {
+    written.push(e.key)
+    kept[e.key] = JSON.parse(JSON.stringify(e.value))
+    return { value: { isSet: true, version: 1 } } as never
+  })
+  const said: string[] = []
+  on('ui.toast', (_, e) => {
+    said.push(e.text)
+    return { value: undefined }
+  })
+  on('ui.notify', (_, e) => {
+    said.push(e.text)
+    return { value: { isSent: true, channel: 'client' } } as never
+  })
+  on('session.state', (_, e) => ({ status: e.status }))
+  on('tool.judge', () => ({ decision: 'ask' }) as never)
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('session.cwd', () => ({ value: '/work/a' }) as never)
+  on('session.repo', () => ({ value: null }) as never)
+  await $.session.start({ cwd: '/', surface: null, isInteractive: false })
+  await $.session.state({ status: 'busy' })
+  await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+  await clock.advance(2 * 60_000)
+  await $.session.state({ status: 'idle' })
+  await $.tool.judge({ tool: 'Bash', input: {}, tool_use_id: 't1' } as never)
+  // No `/limits handoff` was typed in it, so a turn that ends is no note.
+  const turn = { answer: NOTE_TEXT, durationMs: 1, isAborted: false, reason: 'answer', turnId: '1', usage: { input_tokens: 1, cache_creation_input_tokens: 0, output_tokens: 1, cache_read_input_tokens: 0, model: 'm' } } as const
+  await $.turn.complete(turn)
+  await clock.advance(10 * 60_000)
+  expect(said).toEqual([])
+  expect(written).not.toContain('alerts-resets-1')
+  expect(written).not.toContain(HANDOFF_KEY)
+})
+
+test('with no surface, /limits handoff still saves the note the person asked for', async ($, on) => {
+  const { clock, turn, filled } = handoffEngine(on, {}, { cwd: '/work/a' }, [])
+  await $.session.start({ cwd: '/', surface: null, isInteractive: false })
+  await limits($, 'handoff', clock)
+  await $.turn.complete({ ...turn, turnId: '1', answer: NOTE_TEXT })
+  // The note is in the store: `/limits resume` reads it back.
+  expect(await limits($, 'resume')).toBe('The note is in the prompt box.')
+  expect(filled).toEqual([NOTE_TEXT])
+})
+
+test('with no surface, an unjudged call tells nothing, and the outage does not begin', async ($, on) => {
+  const surfaces: string[] = []
+  const { clock, toasts } = stateEngine(on, surfaces)
+  const said = () => toasts.filter(one => one.startsWith('Auto mode'))
+  on('tool.judge', () => ({ decision: 'ask' }) as never)
+  await $.session.start({ cwd: '/', surface: null, isInteractive: false })
+  await $.tool.judge({ tool: 'Bash', input: {}, tool_use_id: 't1' } as never)
+  await clock.settle()
+  expect(said()).toEqual([])
+  // A surface joins later: the word is still told.
+  surfaces.push('vscode')
+  await clock.advance(1_000)
+  await $.tool.judge({ tool: 'Bash', input: {}, tool_use_id: 't2' } as never)
+  await clock.settle()
+  expect(said()).toHaveLength(1)
+})
+
+// Review Focus (6): the plugin loads while the session waits, and `busy` was never heard.
+test('idle with no busy heard before tells nothing', async ($, on) => {
+  const { clock, notes } = stateEngine(on, ['vscode'])
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await $.session.state({ status: 'idle' })
+  await clock.advance(5 * 60_000)
+  await $.session.state({ status: 'idle' })
+  await clock.settle()
+  expect(notes).toEqual([])
+})
+
+test('/limits alone opens the settings in the terminal, and in the apps says the bars are above the prompt', async ($, on) => {
+  const terminal = engine(on, {}, USAGE, ['terminal'])
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await terminal.clock.settle()
+  expect(await limits($, '')).toBe('Opened.')
+  expect(terminal.opened).toEqual(['settings'])
+  terminal.opened.length = 0
+  expect(await limits($, 'stats')).toBe('Opened.')
+  expect(terminal.opened).toEqual(['stats'])
+})
+
+test('/limits alone in an app opens nothing', async ($, on) => {
+  const { clock, opened } = engine(on, {}, USAGE, ['vscode'])
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  opened.length = 0
+  expect(await limits($, '')).toBe('The limits are above the prompt.')
+  expect(opened).toEqual([])
 })

@@ -10,7 +10,7 @@ export type { Pace } from './domain/pace'
 export type { Agent, Context, Limits } from './domain/usage'
 export { readUsage } from './infrastructure/state'
 export { drawMeters } from './presentation/meters-row'
-export { readView } from './presentation/read-view'
+export { readContextView, readView } from './presentation/read-view'
 
 /** To be called after a change to auto-compact. */
 export async function compactChanged($: EngineInterface): Promise<void> {

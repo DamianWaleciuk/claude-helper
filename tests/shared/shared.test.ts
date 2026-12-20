@@ -47,3 +47,26 @@ test('damaged settings fall back, and one bar always stays', () => {
   expect(toggleMeter(['weekly', 'session'], 'agents')).toEqual(['weekly', 'session', 'agents'])
   expect(parseSettings({ colors: 'blue', hasDetails: false })).toEqual({ ...DEFAULT_SETTINGS, colors: 'blue', hasDetails: false })
 })
+
+test('the settings of alerts and advice have defaults and fall back', () => {
+  expect(parseSettings({})).toMatchObject({
+    stateAlert: 'all', doneAfterMinutes: 15, hasStuckAlert: true, hasAdvice: true, hasProjects: false, hasContextAdvice: true, hasHandoff: true,
+  })
+  expect(parseSettings({ stateAlert: 'never', doneAfterMinutes: 2 })).toMatchObject({ stateAlert: 'all', doneAfterMinutes: 15 })
+  expect(parseSettings({ stateAlert: 'waiting', doneAfterMinutes: 5 })).toMatchObject({ stateAlert: 'waiting', doneAfterMinutes: 5 })
+  expect(parseSettings({ hasProjects: true }).hasProjects).toBe(true)
+  expect(parseSettings({ hasProjects: 'yes' }).hasProjects).toBe(false)
+})
+
+test('every language has the same words as English, and the same places in them', () => {
+  const english = wordsIn('en') as Record<string, string>
+  const places = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort()
+  for (const code of LANGUAGE_CODES) {
+    const words = wordsIn(code) as Record<string, string>
+    expect(Object.keys(words).sort()).toEqual(Object.keys(english).sort())
+    for (const [key, text] of Object.entries(words)) {
+      expect(text.trim().length).toBeGreaterThan(0)
+      expect(places(text)).toEqual(places(english[key] ?? ''))
+    }
+  }
+})

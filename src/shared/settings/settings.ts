@@ -5,7 +5,7 @@ export type Settings = HelperSettings
 export type MeterId = HelperMeterId
 
 /** The settings that are one of a few words. */
-export type ChoiceKey = 'resetFormat' | 'warnings' | 'percentage' | 'labels' | 'barWidth' | 'colors'
+export type ChoiceKey = 'resetFormat' | 'warnings' | 'percentage' | 'labels' | 'barWidth' | 'colors' | 'stateAlert' | 'doneAfterMinutes'
 
 /** Their choices, in the order shown. */
 export const CHOICES: { readonly [K in ChoiceKey]: readonly Settings[K][] } = {
@@ -15,6 +15,8 @@ export const CHOICES: { readonly [K in ChoiceKey]: readonly Settings[K][] } = {
   labels: ['full', 'short'],
   barWidth: ['narrow', 'normal', 'wide'],
   colors: ['green', 'blue', 'violet', 'colorBlind'],
+  stateAlert: ['off', 'waiting', 'all'],
+  doneAfterMinutes: [1, 5, 15],
 }
 
 export const METER_IDS: readonly MeterId[] = ['context', 'agents', 'session', 'weekly', 'models', 'duration']
@@ -41,6 +43,13 @@ export const DEFAULT_SETTINGS: Settings = {
   isKeeping: true,
   hasLimitAlerts: true,
   hasCacheAlert: true,
+  stateAlert: 'all',
+  doneAfterMinutes: 15,
+  hasStuckAlert: true,
+  hasAdvice: true,
+  hasProjects: false,
+  hasContextAdvice: true,
+  hasHandoff: true,
   rowsBelow: 0,
 }
 
@@ -65,6 +74,13 @@ export const parseSettings = (saved: unknown): Settings => {
     isKeeping: from.isKeeping !== false,
     hasLimitAlerts: from.hasLimitAlerts !== false,
     hasCacheAlert: from.hasCacheAlert !== false,
+    stateAlert: choice('stateAlert'),
+    doneAfterMinutes: choice('doneAfterMinutes'),
+    hasStuckAlert: from.hasStuckAlert !== false,
+    hasAdvice: from.hasAdvice !== false,
+    hasProjects: from.hasProjects === true,
+    hasContextAdvice: from.hasContextAdvice !== false,
+    hasHandoff: from.hasHandoff !== false,
     rowsBelow: Number.isInteger(from.rowsBelow) ? Math.max(0, from.rowsBelow as number) : 0,
   }
 }

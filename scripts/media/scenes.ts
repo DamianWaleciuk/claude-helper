@@ -126,16 +126,66 @@ const settings = async (): Promise<Scene> => {
   const FIGURES = { ...BUSY, agents: [{ name: 'a', tokens: 52_000 }] }
   const host = await openHost('vscode', FIGURES)
   const rows = ['session-helper', 'sidelings', 'music'].map(plugin => ({ plugin }))
-  const press = presser([[1_500, 'colors-blue'], [3_300, 'percentage-remaining'], [5_100, 'percentage-used'], [6_900, 'order-up'], [8_700, 'language-ja'], [10_900, 'language-en'], [12_700, 'colors-green'], [14_200, 'order-down']])
+  const press = presser([[1_300, 'section-look'], [2_800, 'colors-blue'], [4_300, 'section-content'], [5_800, 'percentage-remaining'], [7_300, 'percentage-used'], [8_800, 'section-general'], [10_300, 'language-ja'], [12_000, 'language-en'], [13_500, 'section-look'], [15_000, 'colors-green'], [16_500, 'section-general']])
   const draw = () => host.draw('Pane', pane(130), 'settings')
   return {
-    path: 'media/settings.gif', width: 1040, height: 612, lengthMs: 15_600,
+    path: 'media/settings.gif', width: 1040, height: 388, lengthMs: 17_600,
     async draw(ms) {
       const pointer = await press(ms, host, draw)
       // The band tells the settings which plugins are in it.
       await host.draw('AbovePromptList', { rows })
       await host.show(FIGURES, ms)
-      return `<div class="panel" style="height:612px;padding-top:14px">${framed('Settings', drawApp(await draw(), pointer))}</div>`
+      return `<div class="panel" style="height:388px;padding-top:14px">${framed('Settings', drawApp(await draw(), pointer))}</div>`
+    },
+  }
+}
+
+/** What the breakdown of Claude Code holds in the picture of the context: all eight parts, and a server that nothing used. */
+const BREAKDOWN = {
+  categories: [
+    { id: 'messages', tokens: 71_000 },
+    { id: 'system_tools', tokens: 14_200 },
+    { id: 'mcp_tools', tokens: 17_500 },
+    { id: 'mcp_instructions', tokens: 600 },
+    { id: 'skills', tokens: 4_200 },
+    { id: 'memory_files', tokens: 6_300 },
+    { id: 'custom_agents', tokens: 1_900 },
+    { id: 'system_prompt', tokens: 3_200 },
+  ],
+  mcpTools: [
+    { name: 'mcp__figma__get_design', serverName: 'figma', tokens: 6_000, isLoaded: true },
+    { name: 'mcp__figma__use_figma', serverName: 'figma', tokens: 3_500, isLoaded: true },
+    { name: 'mcp__context7__query-docs', serverName: 'context7', tokens: 8_000, isLoaded: true },
+  ],
+  memoryFiles: [{ path: '/work/checkout/CLAUDE.md', tokens: 3_900 }, { path: '/home/me/.claude/CLAUDE.md', tokens: 2_400 }],
+  messageBreakdown: {
+    toolResultTokens: 38_000,
+    toolCallsByType: [{ name: 'Bash', resultTokens: 21_000 }, { name: 'Read', resultTokens: 12_000 }, { name: 'Grep', resultTokens: 5_000 }, { name: 'mcp__context7__query-docs', resultTokens: 1_500 }],
+  },
+}
+
+/** What fills the context, in the 14 lines VS Code gives a pane, at its widest. */
+const context = async (): Promise<Scene> => {
+  const host = await openHost('vscode', { ...BUSY, tokens: 118_000 }, {}, BREAKDOWN)
+  await host.command('context')
+  return {
+    path: 'media/context.png', width: 1040, height: 272, lengthMs: 0,
+    draw: async () => `<div class="panel" style="height:272px;padding-top:14px">${framed('Context', drawApp(await host.draw('Pane', pane(130), 'context')))}</div>`,
+  }
+}
+
+/** The group of the settings for alerts and advice. */
+const alerts = async (): Promise<Scene> => {
+  const host = await openHost('vscode', BUSY)
+  const press = presser([[0, 'section-alerts']])
+  const draw = () => host.draw('Pane', pane(130), 'settings')
+  return {
+    path: 'media/alerts.png', width: 1040, height: 424, lengthMs: 0,
+    async draw(ms) {
+      await press(ms, host, draw)
+      await host.draw('AbovePromptList', { rows: [{ plugin: 'session-helper' }] })
+      await host.show(BUSY, ms)
+      return `<div class="panel" style="height:424px;padding-top:14px">${framed('Settings', drawApp(await draw()))}</div>`
     },
   }
 }
@@ -197,4 +247,4 @@ const social = async (): Promise<Scene> => {
   }
 }
 
-export const SCENES: Readonly<Record<string, () => Promise<Scene>>> = { terminal, panel, desktop, settings, neighbours, bars, icon, social }
+export const SCENES: Readonly<Record<string, () => Promise<Scene>>> = { terminal, panel, desktop, settings, context, alerts, neighbours, bars, icon, social }

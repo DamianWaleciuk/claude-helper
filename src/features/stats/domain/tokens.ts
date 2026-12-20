@@ -6,7 +6,7 @@ export type Days = Record<string, Tokens>
 
 /** As many days are kept apart as the last 30 and the 30 before them take. */
 export const KEPT_DAYS = 62
-export const NO_TOKENS: Tokens = { input: 0, output: 0, cache: 0, saved: 0, usd: 0, mainUsd: 0, agentsUsd: 0 }
+export const NO_TOKENS: Tokens = { input: 0, output: 0, cache: 0, saved: 0, usd: 0, mainUsd: 0, agentsUsd: 0, rebuilt: 0 }
 
 const MONTH_LENGTH = '2026-01'.length
 export const monthOf = (day: string): string => day.slice(0, MONTH_LENGTH)
@@ -19,6 +19,7 @@ export const add = (a: Tokens, b: Partial<Tokens>): Tokens => ({
   usd: a.usd + (b.usd ?? 0),
   mainUsd: a.mainUsd + (b.mainUsd ?? 0),
   agentsUsd: a.agentsUsd + (b.agentsUsd ?? 0),
+  rebuilt: a.rebuilt + (b.rebuilt ?? 0),
 })
 
 /** Adds to a day. Days past `KEPT_DAYS` go together into their month, so that nothing is forgotten and little is kept. */
@@ -69,7 +70,7 @@ export const parseDays = (saved: unknown): Days => {
       /^\d{4}-\d\d(-\d\d)?$/.test(day) && t && isCount(t.input) && isCount(t.output) && isCount(t.cache)
         ? [[day, {
             input: t.input, output: t.output, cache: t.cache,
-            saved: countOf(t.saved), usd: countOf(t.usd), mainUsd: countOf(t.mainUsd), agentsUsd: countOf(t.agentsUsd),
+            saved: countOf(t.saved), usd: countOf(t.usd), mainUsd: countOf(t.mainUsd), agentsUsd: countOf(t.agentsUsd), rebuilt: countOf(t.rebuilt),
           }]]
         : [],
     ),

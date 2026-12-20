@@ -1,10 +1,12 @@
 import { expect, test } from 'claude-code/testing'
 
 import { wordsIn } from '../../src/shared/i18n'
+import { LANGUAGE_CODES } from '../../src/shared/i18n/languages'
+import type { Language } from '../../src/shared/i18n/languages'
 import { DEFAULT_SETTINGS, THRESHOLDS } from '../../src/shared/settings/settings'
 import { toneAt } from '../../src/shared/theme/colors'
 import { HOUR } from '../../src/shared/time'
-import { SESSION_LIMIT } from '../../src/features/usage/constants'
+import { SESSION_LIMIT, WEEKLY_LIMIT } from '../../src/features/usage/constants'
 import { parsePlan, parseReset, parseUsageReport } from '../../src/features/usage/infrastructure/usage-report'
 import { isAccountDue } from '../../src/features/usage/domain/account'
 import { paceOf } from '../../src/features/usage/domain/pace'
@@ -60,8 +62,11 @@ test('in the apps a bar is one picture, cut where the fill ends', () => {
   expect(half.source.match(/>50%</g)?.length).toBe(2)
   // Nothing used, so nothing of its colour.
   expect(barPicture(bar(0, null, 20)).source).not.toContain(LOOK.palette.ok.used.ground)
-  // The line stands beside the digits, never in them.
-  expect(barPicture(bar(10, 50, 20)).source).toMatch(/<rect x="(4\d|5\d|8\d)\.\d" width="5"/)
+  // The line stands where auto-compact starts, for every window to choose; on the digits only over and under them.
+  const lines = (marker: number) => [...barPicture(bar(10, marker, 11)).source.matchAll(/<rect x="([\d.]+)" y="\d+" width="5" height="(\d+)"/g)].map(([, x, height]) => [Number(x), Number(height)])
+  for (const marker of [7, 17, 27, 37, 47, 57, 67, 77, 87]) expect(Math.abs((lines(marker)[0]?.[0] ?? 0) + 2.5 - marker * 0.77)).toBeLessThan(0.1)
+  expect(lines(47).map(([, height]) => height)).toEqual([4, 4])
+  expect(lines(77).map(([, height]) => height)).toEqual([18])
 })
 
 test('as the window narrows: shorter bars, then the names over them, then more rows', () => {
@@ -120,7 +125,17 @@ test('the terminal row shortens to what fits', () => {
   for (const columns of [120, 80, 60, 40]) expect(plain(columns).length <= columns).toBe(true)
   expect(plain(120).length).toBeGreaterThan(plain(60).length)
   expect(plain(60)).toContain('Context')
-  expect(plain(20)).toBe('ctx 23% 45k/200k │ 5h 80% 1h 0m')
+  expect(plain(20)).toBe('CTX 23% 45k/200k │ Se 80% 1h 0m')
+})
+
+test('the limits are shortened to their first letters, never to the same ones', () => {
+  const windows = [limit(80, NOW + HOUR), { ...limit(40, NOW + HOUR), kind: WEEKLY_LIMIT.kind }]
+  const shorts = (language: Language) =>
+    meters({ ...INPUT, context: null, limits: { takenAt: 1, windows }, words: wordsIn(language) }).map(m => m.short)
+  expect(shorts('en')).toEqual(['Se', 'We'])
+  expect(shorts('pl')).toEqual(['Se', 'Ty'])
+  expect(shorts('es')).toEqual(['Ses', 'Sem'])
+  for (const language of LANGUAGE_CODES) expect(new Set(shorts(language)).size).toBe(2)
 })
 
 test('the pace of a limit', () => {
@@ -140,7 +155,7 @@ test('the settings change what the bars tell and how', () => {
   const look = lookOf({ ...settings, percentage: 'remaining', labels: 'short', barWidth: 'wide', colors: 'blue' })
   expect(layoutOf(list, 200, false, look)).toMatchObject({ names: 'beside', cells: 40 })
   const plain = terminalLine(list, 200, look).replace(/\x1b\[[\d;]+m/g, '')
-  expect(plain).toMatch(/^ctx +77% +│ 5h +20% +$/)
+  expect(plain).toMatch(/^CTX +77% +│ Se +20% +$/)
   const left = barPicture({ percent: 80, heat: 0.5, marker: 90, cells: 20, ...look })
   expect(left.source).toContain('<svg width="28.0"')
   expect(left.source).toContain('>20%<')

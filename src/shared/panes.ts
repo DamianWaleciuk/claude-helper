@@ -4,15 +4,19 @@ import { wordsIn } from './i18n'
 import { syncSettings } from './settings/state'
 
 /** The panes of the plugin, each drawn by its feature. */
-export const PANES = { limits: 'usage', stats: 'stats', settings: 'settings' } as const
+export const PANES = { limits: 'usage', stats: 'stats', context: 'context', settings: 'settings' } as const
 export type PaneName = keyof typeof PANES
 
-const ROWS: Readonly<Record<PaneName, number>> = { limits: 2, stats: 24, settings: 32 }
+const ROWS: Readonly<Record<PaneName, number>> = { limits: 2, stats: 26, context: 14, settings: 18 }
+
+/** What the table of projects adds to the statistics, with its heading and the row of the others. */
+const PROJECTS_ROWS = 9
 
 /** Opens a pane; says whether it is drawn. `isAsked` is for one the person called for: it takes the keys. */
 export async function openPane($: EngineInterface, name: PaneName, isAsked: boolean): Promise<boolean> {
-  const title = wordsIn((await syncSettings($)).language)[name]
-  const common = { id: PANES[name], title, rows: ROWS[name] }
+  const { language, hasProjects } = await syncSettings($)
+  const title = wordsIn(language)[name]
+  const common = { id: PANES[name], title, rows: ROWS[name] + (name === 'stats' && hasProjects ? PROJECTS_ROWS : 0) }
   // The limits stay beside the work. The others are read and left.
   const isRead = isAsked && name !== 'limits'
   const { isPlaced } = await $.ui.open({ ...common, ...(isRead ? { focus: true, closeOnEscape: true } : {}) })

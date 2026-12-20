@@ -13,7 +13,7 @@ Context, limits and their resets, always in sight in Claude Code.
 
 ![A terminal with a row of bars under the prompt: the context fills up and turns from green to red, two agents come and go, and after the conversation is compacted the context is green again](media/terminal.gif)
 
-[Install](#-install) · [What you see](#-what-you-see) · [Where it runs](#-where-it-runs) · [Statistics](#-statistics) · [Saving tokens](#-saving-tokens) · [Alerts](#-alerts) · [Compaction](#-compaction) · [Settings](#%EF%B8%8F-settings) · [Commands](#-commands) · [Privacy](#-tokens-and-privacy) · [Development](#-development) · [License](#-license)
+[Install](#-install) · [What you see](#-what-you-see) · [Where it runs](#-where-it-runs) · [Statistics](#-statistics) · [Context](#-what-fills-the-context) · [Saving tokens](#-saving-tokens) · [Alerts](#-alerts) · [Compaction](#-compaction) · [Note](#-a-note-across-a-break) · [Settings](#%EF%B8%8F-settings) · [Commands](#-commands) · [Privacy](#-tokens-and-privacy) · [Development](#-development) · [License](#-license)
 
 </div>
 
@@ -141,6 +141,42 @@ Tokens and cost are counted from the day you install the plugin, so earlier mont
 
 The shares go by the estimated cost, as Claude Code does not tell how much of a limit an agent took. An agent's cache lasts 5 minutes: one that waits longer, for a build or for another agent, pays for its whole context again.
 
+**Advice of the week.** Above the tables the pane may name the one thing that would save most this week, which is today and the 6 days before it. It takes the first rule that holds, and none if none does; it says nothing before 7 days are counted, or for a week that cost nothing. The same words come once as a short notice in each weekly window.
+
+| Rule | The advice |
+| --- | --- |
+| More than 20% of the week's input was written anew to a cache that had expired | How many tokens went to it |
+| Agents took more than 60% of the cost | Their share |
+| One project took more than 70% of the cost of two or more | Its name and share |
+| The week cost more than 150% of the week before | How much more |
+| Saving tokens is off | That it is |
+
+These lines are first guesses: the store of the machine they were set on held 2 days, so no week could be tried against them.
+
+**Projects.** A table of the projects you work in: today, 7 days, 30 days and the share of the cost of the 30 days, five rows and the rest as "others", and by month in the month view. It is off by default, and the settings turn it on. It is counted from the day this version is installed, whether it is shown or not. The paths of the projects stay in the plugin's store.
+
+## 🧩 What fills the context
+
+`/limits context` opens a pane with the bar of the context and what it holds: the conversation, the results of tools, the built-in tools, MCP servers, skills, memory files, agents and the system prompt, each as a share of the window. Under them are the largest single things, for example a server, the results of one tool or a memory file.
+
+<div align="center">
+
+<img src="media/context.png" width="760" alt="The context pane: the bar at 59%, eight parts with their share of the window, the largest single things, and one line of advice about a server nothing used">
+
+</div>
+
+When something stands out, one line says so, and only one:
+
+| Line | When |
+| --- | --- |
+| **An MCP server nothing used** | Its loaded tools take 5,000 tokens or more and no call of it was made in this conversation |
+| **Results of one tool** | They are more than half of the conversation |
+| **Memory files** | They take 10,000 tokens or more together; the largest is named |
+
+The half is measured: on the 245 conversations with over 50,000 characters of tool results among the last 30 days on this machine (20 December 2026), a share of 40% named a tool in 49% of them, nearly half, and 50% in 32%, so it is told only of a tool that really dominates. Characters are a rough proxy for tokens. The 5,000 and the 10,000 are starting values that have not been measured.
+
+The pane only tells. It changes nothing, and the settings turn the advice off. The figures are counted on this machine, with no request and no tokens.
+
 ## ✂️ Saving tokens
 
 When Claude runs tests, a build or an installation, much of what comes back can be lines that say all is well. Session Helper takes those out before Claude reads them.
@@ -181,8 +217,13 @@ The figures come from the public build logs of 58 well-known projects on GitHub,
 | **A limit is about to run out** | Once half of it is used and, at your pace, it runs out soon: within an hour for the session, within a day and a half for the week. Once before each reset, in each window. |
 | **A limit is reset** | A notification of your system, if at least 80% was used. One window sends it, not all of them. |
 | **The prompt cache expired** | As you begin to type after a long break: how many tokens your next message writes again. From 50,000 tokens on, so you can still start a new conversation instead. |
+| **Claude waits for you** | In VS Code and the desktop app, if it waits for your consent or your answer and you do not come back within 15 seconds. It is dropped if you do. |
+| **Claude is done** | The same, after a turn that lasted 15 minutes or longer. The settings offer 1 and 5 minutes. |
+| **Auto mode did not judge a call** | A short notice, wherever there is a screen to show it (not `claude -p`), once until Claude Code judges again, only for the main conversation. It says that the safety check of auto mode did not answer, so Claude may stop or ask you before a tool call. The plugin only tells you: it never approves or refuses a call, and the verdict stays Claude Code's. |
 
-The settings turn off the first two together, and the third on its own.
+The settings turn off the first two together, and each of the others on its own.
+
+**Why 15 minutes.** On this machine, over the last 30 days (428 conversations, agents and `claude -p` left out, read on 20 December 2026), a turn of 1 minute or more came 36 times on the median day, one of 5 minutes 18 times, and one of 15 minutes 7 times, on the busiest day 24. Only the last is rare enough to be news. This is one person's habit, so the settings keep the shorter ones.
 
 ## 🧷 Compaction
 
@@ -190,22 +231,43 @@ When Claude Code compacts the conversation, by itself or on `/compact`, Session 
 
 **What it changes.** Most summaries are good without it. Now and then one shortens a long list of decisions to a few examples, and the rest is gone. In a test with a made-up conversation of 80 decisions, compacted twice, that happened in 1 of 8 tries without the request and in none of 8 with it. This is a small test, with Claude Haiku only, so take it as a sign and not as proof. The summaries were about 1,300 tokens longer.
 
+## 📝 A note across a break
+
+A long break costs you the cache, not the conversation: the next message pays for the whole context again. Often it is better to start a new conversation, and then Claude knows nothing of the work. The note carries it over.
+
+1. `/limits handoff` asks Claude to write what the next conversation needs: the goal, what is done and under way, the next step, every decision with its reason, what was dropped and why, and exact names. It costs one turn, sent as if you had typed it.
+2. The answer is kept by the plugin, on this machine, for the project you are in. It is not written into the repository.
+3. In a new conversation of the same project, `/limits resume` puts the note in the prompt box. You read it and send it.
+
+A new conversation is told once that a note is waiting, if it is younger than 7 days. The settings turn these reminders off.
+
+**What is measured.** Nothing yet. The wording of the note has not been tried on conversations compacted and resumed, with and without it, as the [compaction](#-compaction) was, so take it as a first try. The wording is changed only by such a measurement.
+
 ## ⚙️ Settings
 
-`/limits settings` opens them, with a preview that follows every click. All your windows share them.
+`/limits settings` opens them. The bars stay on top and follow every click, and the buttons under them open one group of settings at a time. All your windows share them.
 
 <div align="center">
 
-![The settings: the colours change to blue, the bars show what is left, the limits move among other plugins, and the language becomes Japanese and English again](media/settings.gif)
+![The settings: the colours change to blue, the bars show what is left, and the language becomes Japanese and English again](media/settings.gif)
 
 </div>
 
 | Group | What you can change |
 | --- | --- |
-| **General** | The language: English, Polish, German, Spanish, French, Japanese or Brazilian Portuguese. Whether to [save tokens](#-saving-tokens), what a [compaction](#-compaction) keeps, and the [alerts](#-alerts). In VS Code and the desktop app, the order of the limits among other plugins. |
+| **General** | The language: English, Polish, German, Spanish, French, Japanese or Brazilian Portuguese. Whether to [save tokens](#-saving-tokens), and what a [compaction](#-compaction) keeps. In VS Code and the desktop app, the order of the limits among other plugins. |
 | **What is shown** | Which bars, with or without amounts and the auto-compact line, the percentage used or left, the time to a reset or its hour. |
 | **Look** | Four palettes, one of them safe for colour-blind eyes, the width of the bars, full or short names, and how early the colours warn. |
+| **Alerts and advice** | Alerts for the limits and an expired cache; what to tell you while Claude works without you (never, when it waits, or when it waits or is done) and after how long a turn it is done; a call auto mode could not judge; the advice of the week and the table of projects; the advice on the context; the reminders of the note. |
 | **Claude Code** | Settings of Claude Code itself: auto-compact and its window, the model, the default permissions, the answer style and a few switches. |
+
+<div align="center">
+
+<img src="media/alerts.png" width="760" alt="The group Alerts and advice: the alerts, what to tell while Claude works without you, auto mode, statistics, context and the note">
+
+</div>
+
+The two rows about Claude working without you are not in the terminal, which tells nothing of the state of Claude.
 
 > [!NOTE]
 > The **Claude Code** group changes Claude Code for good, as `/config` and `/autocompact` do. The compaction window is a share of your model's context, which can be 200k or 1M tokens depending on the model and, for some, on your plan. Claude Code takes no less than 100k tokens and keeps the window for each model separately. Settings that are locked in your Claude Code are not listed.
@@ -214,19 +276,24 @@ When Claude Code compacts the conversation, by itself or on `/compact`, Session 
 
 | Command | What it does |
 | --- | --- |
-| `/limits` | Opens a panel with the bars in the terminal. In the apps they are above the prompt already. |
+| `/limits` | Opens the settings in the terminal, with the bars on top. In the apps the bars are above the prompt already. |
 | `/limits stats` | Opens the statistics. |
+| `/limits context` | Opens what fills the context. |
 | `/limits settings` | Opens the settings. |
+| `/limits handoff` | Asks Claude for a [note](#-a-note-across-a-break) of the work, for a new conversation. |
+| `/limits resume` | Puts the note of this project in the prompt box. |
 | `/limits language <code>` | Changes the language: `en`, `pl`, `de`, `es`, `fr`, `ja` or `pt`. |
 
 ## 🔒 Tokens and privacy
 
 | | What happens |
 | --- | --- |
-| **Tokens** | No model runs for this plugin. Only the request it adds to a [compaction](#-compaction) takes some: about 200 tokens, and a summary that is longer by some 1,300. |
+| **Tokens** | No model runs for this plugin. Only the request it adds to a [compaction](#-compaction) takes some: about 200 tokens, and a summary that is longer by some 1,300. `/limits handoff` costs one turn, as it asks Claude for the note. |
 | **Where the figures come from** | Claude Code itself. Every 5 minutes, once for all your windows, the plugin runs `claude -p /usage` in the background, which asks Anthropic for your limits, and `claude auth status`, which names your plan. |
 | **Your login** | The plugin never reads your login token. The answer about your account also holds your e-mail address; only the name of the plan is kept. |
-| **Stored** | On your computer only, in `~/.claude/plugins/store/`: the limits, the plan, tokens and cost by day and month, the resets you were told of, and your settings. Never prompts, answers or names of files. The names of agents are kept only in the session. |
+| **Stored** | On your computer only, in `~/.claude/plugins/store/`: the limits, the plan, tokens and cost by day and month, the resets you were told of, the projects you work in (their paths, for the table and the note) and your settings. Never prompts, answers or names of files. The names of agents are kept only in the session. |
+| **The note** | The answer to `/limits handoff` is kept in the same store, per project, and nowhere else: not in the repository, and nothing is sent. |
+| **Measuring** | `npm run measure` reads the conversations on this machine and prints counts only. It sends nothing. |
 
 ## 🔧 Development
 
@@ -235,6 +302,7 @@ npm install
 claude --plugin-dir .    # try it live; also writes the types the check needs
 npm run check            # types, validation and tests
 npm run media            # makes the pictures of this page again, with Chrome or Edge
+npm run measure          # counts what the alerts and the advice rest on, from your own conversations; prints counts only
 npm run savings          # measures the saved tokens again, from public logs read with gh
 ```
 

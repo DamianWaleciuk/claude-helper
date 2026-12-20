@@ -26,6 +26,20 @@ export type HelperSettings = {
   hasLimitAlerts: boolean
   /** Tells, as the person begins to type, that the prompt cache expired. */
   hasCacheAlert: boolean
+  /** Tells when Claude waits for the person, and when it is done after a long work. */
+  stateAlert: 'off' | 'waiting' | 'all'
+  /** How many minutes of work make "done" worth telling. */
+  doneAfterMinutes: 1 | 5 | 15
+  /** Tells of a call the check of auto mode did not judge. */
+  hasStuckAlert: boolean
+  /** The advice of the week in the statistics. */
+  hasAdvice: boolean
+  /** The table of projects in the statistics. */
+  hasProjects: boolean
+  /** The advice in the pane of the context. */
+  hasContextAdvice: boolean
+  /** Reminders of the handoff note. */
+  hasHandoff: boolean
   /** How many other plugins stand under the limits in the band above the prompt of the apps. */
   rowsBelow: number
 }
@@ -61,8 +75,8 @@ export type UsageContext = {
 export type UsageAgent = { id: string; name: string; isActive: boolean; context: UsageContext }
 
 // Feature: stats
-/** `saved`: what trimmed outputs spared Claude, an estimate. `usd`: what all of it would cost at API prices, as Claude Code estimates it; `mainUsd` and `agentsUsd` part it, and are 0 for the time before they were counted. */
-export type StatsTokens = { input: number; output: number; cache: number; saved: number; usd: number; mainUsd: number; agentsUsd: number }
+/** `saved`: what trimmed outputs spared Claude, an estimate. `usd`: what all of it would cost at API prices, as Claude Code estimates it; `mainUsd` and `agentsUsd` part it, and are 0 for the time before they were counted. `rebuilt`: tokens written anew to a cache that had expired. */
+export type StatsTokens = { input: number; output: number; cache: number; saved: number; usd: number; mainUsd: number; agentsUsd: number; rebuilt: number }
 /** What each agent of the session cost, kept as Claude Code forgets agents that ended. */
 export type StatsSpending = {
   /** When the session began; another one starts over. */
@@ -74,11 +88,19 @@ export type StatsSpending = {
   rebuilds: { id: string; count: number; tokens: number }[]
 }
 
+// Feature: context
+export type ContextPart = { id: 'messages' | 'toolResults' | 'systemTools' | 'mcp' | 'skills' | 'memory' | 'agents' | 'system'; tokens: number }
+export type ContextItem = { kind: 'server' | 'tool' | 'file'; name: string; tokens: number }
+export type ContextAdvice = { kind: 'unusedServer' | 'heavyTool' | 'heavyMemory'; name: string; tokens: number }
+export type ContextPicture = { parts: ContextPart[]; items: ContextItem[]; advice: ContextAdvice | null }
+
 declare module 'claude-code' {
   interface PluginState {
     'session-helper': {
       settings: HelperSettings | null
       settingsClaude: Shaped<SettingsClaude>
+      /** The group of settings looked at; null before one is chosen. */
+      settingsSection: string | null
       navigationBand: Shaped<string[]>
       usageLimits: Shaped<UsageLimits | null>
       usageContext: Shaped<UsageContext | null>
@@ -93,6 +115,7 @@ declare module 'claude-code' {
       /** The cost of the session that is in the days already. */
       statsCounted: number
       statsSpending: Shaped<StatsSpending>
+      contextPicture: Shaped<ContextPicture | null>
     }
   }
 }

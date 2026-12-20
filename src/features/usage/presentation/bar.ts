@@ -24,7 +24,7 @@ const shares = ({ percent, marker, isRemaining }: Bar) => {
   return { told: isRemaining ? Math.max(0, 100 - percent) : percent, filled: share(percent), marked: marker === null ? null : share(marker) }
 }
 
-/** Where the line begins: never through the digits, at the nearer end of the percentage instead. */
+/** Where the line begins in the terminal, which has no half of a cell: never through the digits, at the nearer end of the percentage instead. */
 const lineAt = (marked: number, line: number, total: number, labelStart: number, labelEnd: number) => {
   const at = Math.min(total - line, marked)
   if (at + line <= labelStart || at >= labelEnd) return at
@@ -72,6 +72,8 @@ const CORNER = 5
 /** With its edges. */
 const LINE = 5
 const EDGE = 1
+/** What is left of the line over and under the digits, where it stands on them. */
+const NOTCH = 4
 const FONT = 12
 const DIGIT = 7
 const PERCENT_SIGN = 11
@@ -91,14 +93,17 @@ export const barPicture = (bar: Bar): Picture => {
   const label = `${told}%`
   const labelWidth = (label.length - 1) * DIGIT + PERCENT_SIGN
   const labelStart = (width - labelWidth) / 2
-  const line = marked === null ? null : lineAt(marked * width, LINE, width, labelStart, labelStart + labelWidth)
+  // Where auto-compact starts and nowhere else: moved aside, the line stood still from one window to the next.
+  const line = marked === null ? null : Math.min(width - LINE, Math.max(0, marked * width - LINE / 2))
+  const isOnDigits = line !== null && line + LINE > labelStart && line < labelStart + labelWidth
   const layer = ({ ground, ink }: Paint) =>
     `<rect width="${width}" height="${HEIGHT}" rx="${CORNER}" fill="${ground}"/>` +
     `<text x="${width / 2}" y="${BASELINE}" text-anchor="middle" font-family="system-ui, 'Segoe UI', sans-serif" font-size="${FONT}" font-weight="700" fill="${ink}">${label}</text>`
   // Over both halves, as it may stand on where one ends.
-  const mark = line === null ? '' :
-    `<rect x="${line.toFixed(1)}" width="${LINE}" height="${HEIGHT}" fill="${COMPACT_LINE.edge}"/>` +
-    `<rect x="${(line + EDGE).toFixed(1)}" width="${LINE - 2 * EDGE}" height="${HEIGHT}" fill="${COMPACT_LINE.core}"/>`
+  const piece = (at: number, y: number, height: number) =>
+    `<rect x="${at.toFixed(1)}" y="${y}" width="${LINE}" height="${height}" fill="${COMPACT_LINE.edge}"/>` +
+    `<rect x="${(at + EDGE).toFixed(1)}" y="${y}" width="${LINE - 2 * EDGE}" height="${height}" fill="${COMPACT_LINE.core}"/>`
+  const mark = line === null ? '' : isOnDigits ? piece(line, 0, NOTCH) + piece(line, HEIGHT - NOTCH, NOTCH) : piece(line, 0, HEIGHT)
   // Nothing used, nothing of its colour.
   const fill = filled === 0 ? '' : `<svg width="${(filled * width).toFixed(1)}" height="${HEIGHT}" overflow="hidden">${layer(used)}</svg>`
   const source =

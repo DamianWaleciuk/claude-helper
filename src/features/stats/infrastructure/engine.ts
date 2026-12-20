@@ -1,9 +1,13 @@
 import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, ModelUsage } from 'claude-code'
 
+import { projectOf } from '../../../shared/project'
 import type { StatsPorts } from '../application/record-tokens'
+import { PROJECTS_KEY } from '../constants'
 import { addRebuild, begin, NO_SPENDING, noteAgents, partCost } from '../domain/spending'
 import type { SpentAgent, Spending } from '../domain/spending'
+import { parseProjects } from '../domain/projects'
+import type { Projects } from '../domain/projects'
 import { add, costSince, NO_TOKENS, parseDays } from '../domain/tokens'
 import type { Days, Tokens } from '../domain/tokens'
 
@@ -11,7 +15,7 @@ const STORE_KEY = 'tokens-1'
 /** Sessions may end their turns together; each try is lost to one of them at most. */
 const TRIES = 20
 
-const sessionAtom = atom({ plugin: 'session-helper', key: 'statsSession' } as const, NO_TOKENS, { shape: 'tokens-4' })
+const sessionAtom = atom({ plugin: 'session-helper', key: 'statsSession' } as const, NO_TOKENS, { shape: 'tokens-5' })
 
 const countedAtom = atom({ plugin: 'session-helper', key: 'statsCounted' } as const, 0 as number)
 
@@ -73,18 +77,27 @@ export async function readTokens($: EngineInterface): Promise<{ session: Tokens;
   return { session: await read($, sessionAtom), days: parseDays(await $.store.get(STORE_KEY)) }
 }
 
+/** Changes what the store holds under a key, trying again where another session changed it first. */
+async function changeStored<T>($: EngineInterface, key: string, parse: (saved: unknown) => T, change: (held: T) => T): Promise<void> {
+  for (let i = 0; i < TRIES; i += 1) {
+    const { value, version } = await $.store.get(key, { isVersioned: true })
+    const { isSet } = await $.store.set(key, change(parse(value)), { ifVersion: version })
+    if (isSet) return
+  }
+}
+
+export async function readProjects($: EngineInterface): Promise<Projects> {
+  return parseProjects(await $.store.get(PROJECTS_KEY))
+}
+
 export function statsPorts($: EngineInterface): StatsPorts {
   return {
     now: () => $.clock.now(),
+    project: () => projectOf($),
     addToSession: async tokens => {
       await update($, sessionAtom, held => add(held, tokens))
     },
-    changeDays: async change => {
-      for (let i = 0; i < TRIES; i += 1) {
-        const { value, version } = await $.store.get(STORE_KEY, { isVersioned: true })
-        const { isSet } = await $.store.set(STORE_KEY, change(parseDays(value)), { ifVersion: version })
-        if (isSet) return
-      }
-    },
+    changeDays: change => changeStored($, STORE_KEY, parseDays, change),
+    changeProjects: change => changeStored($, PROJECTS_KEY, parseProjects, change),
   }
 }

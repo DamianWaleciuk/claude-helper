@@ -4,6 +4,7 @@ import type { Language } from '../../../shared/i18n/languages'
 import { shortTokens } from '../../../shared/i18n/tokens'
 import { textWidth } from '../../../shared/text-width'
 import { DAY, dayOf } from '../../../shared/time'
+import type { ProjectRow } from '../domain/projects'
 import { sumBetween } from '../domain/tokens'
 import type { Days, Tokens } from '../domain/tokens'
 
@@ -82,3 +83,26 @@ export const widthsOf = (labels: readonly string[], heads: readonly string[], co
 }
 
 export const isFitting = ({ heads, rows }: Table, columns: number): boolean => widthsOf(rows.map(({ label }) => label), heads, columns) !== null
+
+const percentText = (share: number): string => `${Math.round(share)}%`
+
+/** The projects of the last 30 days, with the sum of the others in a row of their own. */
+export const projectsTable = ({ rows, rest }: { rows: readonly ProjectRow[]; rest: ProjectRow | null }, words: Words): Table => ({
+  heads: [words.today, words.lastDays, words.lastMonth, words.share],
+  rows: [...rows, ...(rest ? [{ ...rest, name: words.others }] : [])].map(({ name, today, week, month, share }) => ({
+    label: name,
+    cells: [usdText(today), usdText(week), usdText(month), percentText(share)],
+  })),
+})
+
+/** The projects of a month by their cost. */
+export const monthProjectsTable = (
+  { rows, rest }: { rows: readonly { name: string; usd: number; share: number }[]; rest: { usd: number; share: number } | null },
+  words: Words,
+): Table => ({
+  heads: [words.cost, words.share],
+  rows: [...rows, ...(rest ? [{ ...rest, name: words.others }] : [])].map(({ name, usd, share }) => ({
+    label: name,
+    cells: [usdText(usd), percentText(share)],
+  })),
+})
