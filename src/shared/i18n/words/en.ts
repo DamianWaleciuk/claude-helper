@@ -93,6 +93,19 @@ export const en = {
   up: 'up',
   down: 'down',
   inBand: 'The limits are above the prompt.',
+  spending: 'What used it up',
+  conversation: 'Conversation',
+  share: 'Share',
+  rebuilt: 'Cache rebuilt',
+  otherAgents: 'Other agents',
+  spendingNote: 'Shares of the estimated cost since the plugin began. Cache rebuilt: it had expired, so the tokens were written again.',
+  whenCompacting: 'When compacting',
+  keeping: 'keep my instructions and decisions word for word',
+  alerts: 'Alerts',
+  limitAlerts: 'limits',
+  cacheAlert: 'expired cache',
+  limitReset: 'the limit is reset',
+  cacheExpired: 'The prompt cache expired: your next message writes {tokens} tokens again.',
 }
 
 export type Words = Record<keyof typeof en, string>

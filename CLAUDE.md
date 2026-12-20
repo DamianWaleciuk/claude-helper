@@ -1,6 +1,6 @@
 # session-helper
 
-A Claude Code plugin (repository: claude-helper). Each thing it does is a feature of its own: `usage` (the bars: context, agents, limits), `stats` (tokens by day and month, pace of the limits), `output` (leaves passed tests and progress out of what Claude reads), `settings` and `navigation` (where the limits stand in VS Code, `/limits`).
+A Claude Code plugin (repository: claude-helper). Each thing it does is a feature of its own: `usage` (the bars: context, agents, limits), `stats` (tokens by day and month, who spent them, pace of the limits), `output` (leaves passed tests and progress out of what Claude reads), `compaction` (what a summary keeps), `alerts` (limits and an expired cache), `settings` and `navigation` (where the limits stand in the apps, `/limits`).
 Talk to the owner in Polish; code, comments, commits and the README are in English. What the plugin shows is in seven languages, English by default.
 
 ## Commands
@@ -27,7 +27,7 @@ tests/<feature>/
 ```
 
 - `domain` imports no other layer, `application` only `domain`. `infrastructure` and `presentation` may import both, and `presentation` reads state through `infrastructure/state.ts`.
-- A feature may use another only through its `api.ts`, and one way: `stats` and `settings` use `usage`, `settings` uses `navigation`, and `output` uses `stats`. What two need and neither owns is in `src/shared/`.
+- A feature may use another only through its `api.ts`, and one way: `stats` and `settings` use `usage`, `settings` uses `navigation`, `output` uses `stats`, and `alerts` uses `usage`. What two need and neither owns is in `src/shared/`.
 - Colours are only in `src/shared/theme/colors.ts`, numbers of a feature in its `constants.ts`, words only in `src/shared/i18n/words/` (a new word goes in all seven files).
 - Leave out a layer a small feature has no use for.
 - New feature: its folder, `registerX(on)` in its `index.ts`, a call in `hooks/register.ts` (and `startX($)` if it has work at the start), tests, a section in the README. Its keys in `types/index.d.ts` start with its name (`usageLimits`).
@@ -46,9 +46,15 @@ Plugins get no limit of a single model (Fable) and no plan from the API. `ask-cl
 
 `output` drops only lines it knows as noise (`domain/noise.ts`) from commands that only build, test or install (`domain/command.ts`); a line or a command it does not know stays whole. Never turn that round into a list of what to keep, and never cut the middle of an output: what is lost there makes Claude run the command again. A failed command is passed on whole, as the engine takes nothing but `deny` in its place, which reads as if it never ran (tried in 2.1.353). A new tool gets a line in `TOOLS` of `tests/output/`.
 
+Who spent what goes by `cost` of `$.agent.list()`, a part of the session's; the engine forgets agents that ended, so `statsSpending` keeps them. Nothing tells the share of a limit by agent, so never call it that. An expired cache is seen in `turn.step` (`stats/domain/spending.ts`).
+
+`compaction` only adds instructions, and none where the person gave their own; its hook has a `.catch`, as a full conversation must be compacted whatever fails. Measure a change to its words, on a conversation made anew, compacted twice, several times with and without: the first wording, "word for word" alone, lost every reason in 2 of 4 tries and was worse than nothing.
+
+A reset is told by one window, which claims it in the store; a session with nothing to draw on (`claude -p`) claims none.
+
 The settings of Claude Code are changed only on a press, through `$.config.set` and `/autocompact` (`settings/infrastructure/claude.ts`). Try such changes with `CLAUDE_CONFIG_DIR` set to an empty folder, never on the owner's own settings.
 
-Where it draws: `StatusLine` (under the prompt) exists only in the terminal. The desktop app gets a `Pane` of the plugin's own. VS Code seats every pane above the band over the prompt, where Sidelings is, so to stand below it the limits are a row of that band (`AbovePrompt`), ordered by an `AbovePromptList` hook and the setting `rowsBelow`. They are never a pane there: that has a cross that takes them away for good, and goes to the side of a wide window. A `ui.render` hook may write no state: note it and write on a tick (`navigation/infrastructure/band.ts`).
+Where it draws: `StatusLine` (under the prompt) exists only in the terminal. In VS Code and the desktop app the limits are a row of the band over the prompt (`AbovePrompt`), ordered by an `AbovePromptList` hook and the setting `rowsBelow`. They are never a pane there: that has a cross that takes them away for good, and goes to the side of a wide window, where on the desktop it also takes the room beside the prompt in which Sidelings stands. At `session.start` no app has joined yet (`$.session.surfaces()` is empty), and a pane opened then writes an error in the conversation. A `ui.render` hook may write no state: note it and write on a tick (`navigation/infrastructure/band.ts`).
 
 ## Versions and commits
 

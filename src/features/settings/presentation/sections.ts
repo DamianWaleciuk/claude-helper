@@ -31,13 +31,14 @@ const own = (change: (held: Settings) => Partial<Settings>): Target => ({ of: 'p
 export type Around = {
   /** The account has a limit of a single model. */
   hasModels: boolean
-  isEditor: boolean
+  /** The limits are in the band above the prompt. */
+  isInApp: boolean
   /** The plugins in the band above the prompt, from the top, and which is ours. */
   band: readonly string[]
   plugin: string
 }
 
-export const sectionsOf = (settings: Settings, words: Words, { hasModels, isEditor, band, plugin }: Around): Section[] => {
+export const sectionsOf = (settings: Settings, words: Words, { hasModels, isInApp, band, plugin }: Around): Section[] => {
   const row = (title: string, key: ChoiceKey, more: (value: string) => Partial<Choice> = () => ({})): Row => ({
     title,
     kind: 'one',
@@ -60,7 +61,7 @@ export const sectionsOf = (settings: Settings, words: Words, { hasModels, isEdit
     return { key, label, isChosen: isPossible, target: own(() => (isPossible ? { rowsBelow: to } : {})) }
   }
   const places: Row[] =
-    isEditor && band.includes(plugin) && band.length > 1
+    isInApp && band.includes(plugin) && band.length > 1
       ? [{
           title: words.order,
           kind: 'do',
@@ -93,6 +94,34 @@ export const sectionsOf = (settings: Settings, words: Words, { hasModels, isEdit
             isChosen: settings.isTrimming,
             target: own(held => ({ isTrimming: !held.isTrimming })),
           }],
+        },
+        {
+          title: words.whenCompacting,
+          kind: 'many',
+          choices: [{
+            key: 'is-keeping',
+            label: words.keeping,
+            isChosen: settings.isKeeping,
+            target: own(held => ({ isKeeping: !held.isKeeping })),
+          }],
+        },
+        {
+          title: words.alerts,
+          kind: 'many',
+          choices: [
+            {
+              key: 'alerts-limits',
+              label: words.limitAlerts,
+              isChosen: settings.hasLimitAlerts,
+              target: own(held => ({ hasLimitAlerts: !held.hasLimitAlerts })),
+            },
+            {
+              key: 'alerts-cache',
+              label: words.cacheAlert,
+              isChosen: settings.hasCacheAlert,
+              target: own(held => ({ hasCacheAlert: !held.hasCacheAlert })),
+            },
+          ],
         },
         ...places,
       ],

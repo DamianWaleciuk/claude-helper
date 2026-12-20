@@ -13,12 +13,9 @@ const ROWS: Readonly<Record<PaneName, number>> = { limits: 2, stats: 24, setting
 export async function openPane($: EngineInterface, name: PaneName, isAsked: boolean): Promise<boolean> {
   const title = wordsIn((await syncSettings($)).language)[name]
   const common = { id: PANES[name], title, rows: ROWS[name] }
-  // The limits stay beside the work: the small form on the desktop app. The others are read and left.
-  const { isPlaced } = await $.ui.open(
-    name === 'limits'
-      ? { ...common, placement: 'widget' }
-      : { ...common, ...(isAsked ? { focus: true, closeOnEscape: true } : {}) },
-  )
+  // The limits stay beside the work. The others are read and left.
+  const isRead = isAsked && name !== 'limits'
+  const { isPlaced } = await $.ui.open({ ...common, ...(isRead ? { focus: true, closeOnEscape: true } : {}) })
 
   return isPlaced
 }
@@ -37,7 +34,7 @@ export async function togglePane($: EngineInterface, name: PaneName): Promise<vo
   else await openPane($, name, true)
 }
 
-/** In VS Code the limits are only in the band above the prompt: a pane there has a cross that takes them away, and goes to the side of a wide window. */
+/** In the apps the limits are only in the band above the prompt: a pane there has a cross that takes them away, and goes to the side of a wide window. */
 export async function closeLimits($: EngineInterface): Promise<void> {
   if ((await $.ui.panes()).some(pane => pane.id === PANES.limits)) await $.ui.close({ id: PANES.limits })
 }

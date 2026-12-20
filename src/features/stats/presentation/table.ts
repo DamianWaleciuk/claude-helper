@@ -11,7 +11,7 @@ export type Table = { heads: readonly string[]; rows: readonly { label: string; 
 
 /** What is told of a period with nothing to compare it to. */
 const NONE = '–'
-const sumOfLast = (days: Days, now: number, length: number, before = 0): Tokens =>
+export const sumOfLast = (days: Days, now: number, length: number, before = 0): Tokens =>
   sumBetween(days, dayOf(now - (before + length - 1) * DAY), dayOf(now - before * DAY))
 
 export const usedTable = (session: Tokens, days: Days, now: number, words: Words): Table => ({

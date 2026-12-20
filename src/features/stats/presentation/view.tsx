@@ -7,10 +7,11 @@ import { readSettings } from '../../../shared/settings/state'
 import { dayOf } from '../../../shared/time'
 import { AGENTS_SHOWN, paceOf, readUsage, SESSION_LIMIT, WEEKLY_LIMIT } from '../../usage/api'
 import { monthOf, monthsUntil, sumOfMonth } from '../domain/tokens'
-import { readTokens } from '../infrastructure/engine'
+import { readSpending, readTokens } from '../infrastructure/engine'
 import { chooseMonth, readMonth } from '../infrastructure/month'
 import { amountLine, compactLine, paceLine } from './lines'
-import { costTable, isFitting, monthName, monthTable, savedTable, usedTable } from './table'
+import { agentsLine, spendingTable } from './spending'
+import { costTable, isFitting, monthName, monthTable, savedTable, sumOfLast, usedTable } from './table'
 import { drawTable } from './table-view'
 
 export const registerStatsView = (on: On): void => {
@@ -19,7 +20,7 @@ export const registerStatsView = (on: On): void => {
     const words = wordsIn(language)
     const { context, limits, agents, plan, models, now } = await readUsage($)
     const { session, days } = await readTokens($)
-    const { cost } = await $.session.usage()
+    const { spending, usd } = await readSpending($)
     const parts = $.ui.resolve(e)
     const { Box, Button, Text } = parts
     const isTerminal = e.surface === 'terminal'
@@ -47,15 +48,27 @@ export const registerStatsView = (on: On): void => {
     const used = usedTable(session, days, now, words)
     const saved = savedTable(session, days, now, words)
     const inMonth = monthTable(sumOfMonth(days, month), at > 0 ? sumOfMonth(days, months[at - 1] ?? '') : null, words)
-    const costs = costTable(cost?.usd ?? null, days, now, words)
+    const costs = costTable(usd, days, now, words)
     // Two columns wherever every table still is one in them, in the language chosen.
     const half = insideOf(e.props.bodyColumns, isTerminal, true)
     const isWide = [used, saved, inMonth, costs].every(table => isFitting(table, half))
     const inside = isWide ? half : insideOf(e.props.bodyColumns, isTerminal, false)
     const lines = (content: RenderChildren) => <Box flexDirection="column">{content}</Box>
 
+    const byAgents = agentsLine([
+      { label: words.today, tokens: sumOfLast(days, now, 1) },
+      { label: words.lastDays, tokens: sumOfLast(days, now, 7) },
+      { label: words.lastMonth, tokens: sumOfLast(days, now, 30) },
+    ], words)
     const left = [
       drawCard(parts, isTerminal, words.usedTokens, drawTable(parts, used, inside)),
+      ...(usd !== null && (usd > spending.before || byAgents !== null)
+        ? [drawCard(parts, isTerminal, words.spending, [
+            drawTable(parts, spendingTable(spending, usd, AGENTS_SHOWN, inside, words), inside),
+            byAgents !== null && <Text tabular>{byAgents}</Text>,
+            <Text dimColor>{words.spendingNote}</Text>,
+          ])]
+        : []),
       ...(context
         ? [drawCard(parts, isTerminal, words.context, lines([
             <Text tabular>{`${amountLine(context)} · ${compactLine(context, words)}`}</Text>,

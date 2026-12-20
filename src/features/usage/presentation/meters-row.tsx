@@ -20,6 +20,8 @@ export type MetersRowProps = {
   waiting: string
   columns: number
   canStack: boolean
+  /** The room left over goes between the bars, where they were narrowed to fit. */
+  isSpread?: boolean
   surface: RenderSurface
 }
 
@@ -36,7 +38,7 @@ function drawBar({ Box, Text, Svg }: Parts, isTerminal: boolean, name: string, b
 }
 
 /** The bars, as the panel and the preview in the settings show them. */
-export function drawMeters(parts: Parts, { list, look, waiting, columns, canStack, surface }: MetersRowProps): RenderElement {
+export function drawMeters(parts: Parts, { list, look, waiting, columns, canStack, isSpread = false, surface }: MetersRowProps): RenderElement {
   const { Box, Text } = parts
   // On the terminal's grid a width is whole cells.
   const isWhole = surface === 'terminal'
@@ -66,6 +68,7 @@ export function drawMeters(parts: Parts, { list, look, waiting, columns, canStac
       flexWrap={isGrid ? 'wrap' : 'nowrap'}
       overflow="hidden"
       columnGap={COLUMN_GAP}
+      {...(isSpread && !isStacked && !isGrid && cells < look.maxCells ? { flexGrow: 1, justifyContent: 'space-between' } : {})}
       rowGap={isWhole ? 0 : 'xs'}
     >
       {list.length === 0 && <Text dimColor>{waiting}</Text>}

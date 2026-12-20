@@ -38,6 +38,9 @@ export const DEFAULT_SETTINGS: Settings = {
   hasDetails: true,
   hasCompactLine: true,
   isTrimming: true,
+  isKeeping: true,
+  hasLimitAlerts: true,
+  hasCacheAlert: true,
   rowsBelow: 0,
 }
 
@@ -59,6 +62,9 @@ export const parseSettings = (saved: unknown): Settings => {
     hasDetails: from.hasDetails !== false,
     hasCompactLine: from.hasCompactLine !== false,
     isTrimming: from.isTrimming !== false,
+    isKeeping: from.isKeeping !== false,
+    hasLimitAlerts: from.hasLimitAlerts !== false,
+    hasCacheAlert: from.hasCacheAlert !== false,
     rowsBelow: Number.isInteger(from.rowsBelow) ? Math.max(0, from.rowsBelow as number) : 0,
   }
 }

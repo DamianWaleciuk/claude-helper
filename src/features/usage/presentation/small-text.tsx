@@ -6,15 +6,16 @@ import { FAINT } from '../../../shared/theme/colors'
 type Parts = Pick<Elements['terminal'], 'Text'> & Partial<Pick<Elements['vscode'], 'Svg'>>
 
 const FONT = 10
-const HEIGHT = 13
+/** It ends with the digits: what a line of text leaves under them would make the space below the bars the larger one. */
+const HEIGHT = 11
 /** Wide enough for any digit of the font. */
 const CELL = 6.5
 
 const escaped = (text: string) => text.replace(/[&<>]/g, sign => `&#${sign.charCodeAt(0)};`)
 
-/** Faint text a size smaller. VS Code draws every Text in one size, so there it is a picture. */
+/** Faint text a size smaller. In VS Code, which draws every Text in one size, and on the desktop it is a picture. */
 export function smallText({ Text, Svg }: Parts, surface: RenderSurface, text: string): RenderElement {
-  if (surface !== 'vscode' || Svg === undefined)
+  if ((surface !== 'vscode' && surface !== 'desktop') || Svg === undefined)
     return <Text tabular dimColor size="caption" wrap="truncate-end">{text}</Text>
   const width = Math.ceil(textWidth(text) * CELL)
   const source =

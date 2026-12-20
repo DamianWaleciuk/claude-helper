@@ -58,7 +58,7 @@ export const registerSettings = (on: On): void => {
     }
 
     const claude = claudeSection(await readClaude($), context ?? { window: 0, compactAt: null }, words)
-    const around = { hasModels: models.length > 0, isEditor: e.surface === 'vscode', band: await readBand($), plugin: PLUGIN }
+    const around = { hasModels: models.length > 0, isInApp: !isTerminal, band: await readBand($), plugin: PLUGIN }
     const sections = [...sectionsOf(settings, words, around), ...(claude.rows.length > 0 ? [claude] : [])]
     const isRight = ({ id }: Section) => RIGHT.includes(id)
     const isWide = isWideFor(e.props.bodyColumns)

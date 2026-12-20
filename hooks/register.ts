@@ -1,5 +1,7 @@
 import type { Register } from 'claude-code'
 
+import { registerAlerts, startAlerts } from '../src/features/alerts'
+import { registerCompaction } from '../src/features/compaction'
 import { registerNavigation, startNavigation } from '../src/features/navigation'
 import { registerOutput } from '../src/features/output'
 import { registerSettings, startSettings } from '../src/features/settings'
@@ -14,7 +16,8 @@ export const register: Register = on => {
     await startSettings($)
     await startUsage($)
     await startStats($)
-    await startNavigation($, e.surface)
+    await startNavigation($)
+    await startAlerts($)
 
     return started
   })
@@ -24,4 +27,6 @@ export const register: Register = on => {
   registerStats(on)
   registerNavigation(on)
   registerOutput(on)
+  registerCompaction(on)
+  registerAlerts(on)
 }

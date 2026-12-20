@@ -8,12 +8,12 @@ Context, limits and their resets, always in sight in Claude Code.
 ![Plugin for Claude Code](https://img.shields.io/badge/plugin_for-Claude_Code-d97757)
 ![Terminal, desktop app and VS Code](https://img.shields.io/badge/runs_in-terminal_·_desktop_·_VS_Code-5b8def)
 ![7 languages](https://img.shields.io/badge/speaks-7_languages-7fc98b)
-![Uses no tokens](https://img.shields.io/badge/tokens_used-none-b07cff)
+![Runs no model](https://img.shields.io/badge/model_runs-none-b07cff)
 ![Everything stays on your computer](https://img.shields.io/badge/storage-local_only-8e8e99)
 
 ![A terminal with a row of bars under the prompt: the context fills up and turns from green to red, two agents come and go, and after the conversation is compacted the context is green again](media/terminal.gif)
 
-[Install](#-install) · [What you see](#-what-you-see) · [Where it runs](#-where-it-runs) · [Statistics](#-statistics) · [Saving tokens](#-saving-tokens) · [Settings](#%EF%B8%8F-settings) · [Commands](#-commands) · [Privacy](#-tokens-and-privacy) · [Development](#-development) · [License](#-license)
+[Install](#-install) · [What you see](#-what-you-see) · [Where it runs](#-where-it-runs) · [Statistics](#-statistics) · [Saving tokens](#-saving-tokens) · [Alerts](#-alerts) · [Compaction](#-compaction) · [Settings](#%EF%B8%8F-settings) · [Commands](#-commands) · [Privacy](#-tokens-and-privacy) · [Development](#-development) · [License](#-license)
 
 </div>
 
@@ -115,11 +115,11 @@ Other plugins may draw in the same place. The limits stand below them, with a li
 
 ### Desktop app
 
-A small pane with the same bars. The statistics and the settings open with a command.
+The same bars right above the message box of a local session in the Code tab, with 📊 and ⚙️ beside them. Cloud sessions run on another computer, so a plugin installed on yours is not there.
 
 <div align="center">
 
-![The desktop app: a small pane with the bars above the prompt](media/desktop.gif)
+![The desktop app: the bars above the message box](media/desktop.gif)
 
 </div>
 
@@ -132,11 +132,14 @@ A small pane with the same bars. The statistics and the settings open with a com
 | **Will it last?** | A forecast for each limit: whether it lasts until the reset or when it runs out, if you go on as you have since it began. |
 | **How long until auto-compact?** | The tokens left until then. |
 | **Where do the tokens go?** | Input, output and cache for this session, today, the last 7 and 30 days and as many days before them. |
+| **What used it up?** | The share of the conversation and of each agent, with its model, and how often a cache that had expired was written anew. The share of all agents today, in 7 and in 30 days. |
 | **Which month took the most?** | The same for a whole month, beside the month before it; ◀ and ▶ go from one to another. |
 | **How much was saved?** | The tokens Claude was spared by [leaving out passed tests and progress](#-saving-tokens), at about 4 characters a token: today, in 7 and in 30 days, each beside the same time before, and by month. |
 | **What would it cost?** | An estimate at API prices for the session, today, 7 and 30 days, each beside the same time before, and by month. On a subscription it is not a bill. |
 
 Tokens and cost are counted from the day you install the plugin, so earlier months are not there.
+
+The shares go by the estimated cost, as Claude Code does not tell how much of a limit an agent took. An agent's cache lasts 5 minutes: one that waits longer, for a build or for another agent, pays for its whole context again.
 
 ## ✂️ Saving tokens
 
@@ -171,6 +174,22 @@ It knows the output of Jest, Vitest, Mocha, Node.js, Bun, Deno, pytest, unittest
 
 The figures come from the public build logs of 58 well-known projects on GitHub, read on 20 December 2026: what Claude would read of each test, build and installation, with and without the plugin, at about 4 characters a token. They are about the output of these commands, not about your whole usage. `npm run savings` measures them again.
 
+## 🔔 Alerts
+
+| When | What you are told |
+| --- | --- |
+| **A limit is about to run out** | Once half of it is used and, at your pace, it runs out soon: within an hour for the session, within a day and a half for the week. Once before each reset, in each window. |
+| **A limit is reset** | A notification of your system, if at least 80% was used. One window sends it, not all of them. |
+| **The prompt cache expired** | As you begin to type after a long break: how many tokens your next message writes again. From 50,000 tokens on, so you can still start a new conversation instead. |
+
+The settings turn off the first two together, and the third on its own.
+
+## 🧷 Compaction
+
+When Claude Code compacts the conversation, by itself or on `/compact`, Session Helper asks for a summary that keeps word for word what you told Claude to do and not to do, the decisions with their reasons, and exact names and figures. It only adds this request: the summary is still made by Claude Code. What you write after `/compact` yourself is followed alone, and one click in the settings turns it off.
+
+**What it changes.** Most summaries are good without it. Now and then one shortens a long list of decisions to a few examples, and the rest is gone. In a test with a made-up conversation of 80 decisions, compacted twice, that happened in 1 of 8 tries without the request and in none of 8 with it. This is a small test, with Claude Haiku only, so take it as a sign and not as proof. The summaries were about 1,300 tokens longer.
+
 ## ⚙️ Settings
 
 `/limits settings` opens them, with a preview that follows every click. All your windows share them.
@@ -183,7 +202,7 @@ The figures come from the public build logs of 58 well-known projects on GitHub,
 
 | Group | What you can change |
 | --- | --- |
-| **General** | The language: English, Polish, German, Spanish, French, Japanese or Brazilian Portuguese. Whether to [save tokens](#-saving-tokens). In VS Code, the order of the limits among other plugins. |
+| **General** | The language: English, Polish, German, Spanish, French, Japanese or Brazilian Portuguese. Whether to [save tokens](#-saving-tokens), what a [compaction](#-compaction) keeps, and the [alerts](#-alerts). In VS Code and the desktop app, the order of the limits among other plugins. |
 | **What is shown** | Which bars, with or without amounts and the auto-compact line, the percentage used or left, the time to a reset or its hour. |
 | **Look** | Four palettes, one of them safe for colour-blind eyes, the width of the bars, full or short names, and how early the colours warn. |
 | **Claude Code** | Settings of Claude Code itself: auto-compact and its window, the model, the default permissions, the answer style and a few switches. |
@@ -195,7 +214,7 @@ The figures come from the public build logs of 58 well-known projects on GitHub,
 
 | Command | What it does |
 | --- | --- |
-| `/limits` | Opens the panel with the bars. |
+| `/limits` | Opens a panel with the bars in the terminal. In the apps they are above the prompt already. |
 | `/limits stats` | Opens the statistics. |
 | `/limits settings` | Opens the settings. |
 | `/limits language <code>` | Changes the language: `en`, `pl`, `de`, `es`, `fr`, `ja` or `pt`. |
@@ -204,10 +223,10 @@ The figures come from the public build logs of 58 well-known projects on GitHub,
 
 | | What happens |
 | --- | --- |
-| **Tokens** | None are used. No model runs for this plugin. |
+| **Tokens** | No model runs for this plugin. Only the request it adds to a [compaction](#-compaction) takes some: about 200 tokens, and a summary that is longer by some 1,300. |
 | **Where the figures come from** | Claude Code itself. Every 5 minutes, once for all your windows, the plugin runs `claude -p /usage` in the background, which asks Anthropic for your limits, and `claude auth status`, which names your plan. |
 | **Your login** | The plugin never reads your login token. The answer about your account also holds your e-mail address; only the name of the plan is kept. |
-| **Stored** | On your computer only, in `~/.claude/plugins/store/`: the limits, the plan, tokens by day and month, and your settings. Never prompts, answers or names of files. |
+| **Stored** | On your computer only, in `~/.claude/plugins/store/`: the limits, the plan, tokens and cost by day and month, the resets you were told of, and your settings. Never prompts, answers or names of files. The names of agents are kept only in the session. |
 
 ## 🔧 Development
 

@@ -26,7 +26,7 @@ export function drawApp(node: unknown, pointer?: Pointer): string {
     const hand = pointer !== undefined && props['key'] === pointer.key ? drawPointer(pointer) : ''
     if (type === 'Box') return drawBox(props, draw(children))
     if (type === 'Text') return `<span class="text" style="${textStyle(props)}">${draw(children)}</span>`
-    if (type === 'Button') return `<span class="plain"><span style="${props['dimColor'] ? 'opacity:.65' : ''}">${escape(String(props['label']))}</span>${hand}</span>`
+    if (type === 'Button') return `<span class="plain"><span style="${props['dimColor'] ? 'opacity:.65' : ''}">${children.length > 0 ? draw(children) : escape(String(props['label']))}</span>${hand}</span>`
     if (type === 'Markdown') return `<span class="plain">${/^\[(.*)\]/.exec(String(props['text']))?.[1] ?? ''}${hand}</span>`
     if (type === 'Svg') return `<img width="${Number(props['width'])}" height="${Number(props['height'])}" src="data:image/svg+xml;base64,${Buffer.from(String(props['source'])).toString('base64')}">`
     throw new Error(`No way to draw a ${type}`)

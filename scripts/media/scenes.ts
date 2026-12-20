@@ -140,7 +140,7 @@ const settings = async (): Promise<Scene> => {
   }
 }
 
-/** The desktop app: the small pane over the prompt. */
+/** The desktop app: the bars over the prompt. */
 const desktop = async (): Promise<Scene> => {
   const host = await openHost('desktop', BUSY)
   const talk: Line[] = [
@@ -154,8 +154,8 @@ const desktop = async (): Promise<Scene> => {
     path: 'media/desktop.gif', width: 900, height: 440, lengthMs: 10_000,
     async draw(ms) {
       await host.show({ ...BUSY, tokens: between(96_000, 152_000, ease(ms, 600, 7_000), 1000), session: between(64, 72, ease(ms, 600, 7_000)) }, ms)
-      const bars = drawApp(await host.draw('Pane', { bodyColumns: 90, placement: 'widget' }, 'usage'))
-      return `<div class="app" style="height:440px"><div class="side"><b>Split the checkout</b><span>Fix the login loop</span><span>Dark theme</span><span>Release notes</span></div><div class="main"><div class="talk">${shownOf(talk, ms)}</div><div class="widget"><small>Limits</small>${bars}</div><div class="ask faint">Reply to Claude…</div></div></div>`
+      const bars = drawApp(await host.draw('AbovePrompt', { bodyColumns: 90, hasSurvey: false }))
+      return `<div class="app" style="height:440px"><div class="side"><b>Split the checkout</b><span>Fix the login loop</span><span>Dark theme</span><span>Release notes</span></div><div class="main"><div class="talk">${shownOf(talk, ms)}</div><div class="widget">${bars}</div><div class="ask faint">Reply to Claude…</div></div></div>`
     },
   }
 }

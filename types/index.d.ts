@@ -20,7 +20,13 @@ export type HelperSettings = {
   hasCompactLine: boolean
   /** Passed tests and progress are left out of what Claude reads. */
   isTrimming: boolean
-  /** How many other plugins stand under the limits in the band above the prompt of VS Code. */
+  /** A compaction is told to keep instructions and decisions word for word. */
+  isKeeping: boolean
+  /** Tells when a limit is about to run out, and when one that was nearly used up is reset. */
+  hasLimitAlerts: boolean
+  /** Tells, as the person begins to type, that the prompt cache expired. */
+  hasCacheAlert: boolean
+  /** How many other plugins stand under the limits in the band above the prompt of the apps. */
   rowsBelow: number
 }
 
@@ -55,8 +61,18 @@ export type UsageContext = {
 export type UsageAgent = { id: string; name: string; isActive: boolean; context: UsageContext }
 
 // Feature: stats
-/** `saved`: what trimmed outputs spared Claude, an estimate. `usd`: what all of it would cost at API prices, as Claude Code estimates it. */
-export type StatsTokens = { input: number; output: number; cache: number; saved: number; usd: number }
+/** `saved`: what trimmed outputs spared Claude, an estimate. `usd`: what all of it would cost at API prices, as Claude Code estimates it; `mainUsd` and `agentsUsd` part it, and are 0 for the time before they were counted. */
+export type StatsTokens = { input: number; output: number; cache: number; saved: number; usd: number; mainUsd: number; agentsUsd: number }
+/** What each agent of the session cost, kept as Claude Code forgets agents that ended. */
+export type StatsSpending = {
+  /** When the session began; another one starts over. */
+  startedAt: number
+  /** The cost from before the plugin began, of which nobody knows whose it was. */
+  before: number
+  agents: { id: string; name: string; model: string | null; usd: number }[]
+  /** Caches written anew after they expired; the id is '' for the conversation. */
+  rebuilds: { id: string; count: number; tokens: number }[]
+}
 
 declare module 'claude-code' {
   interface PluginState {
@@ -76,6 +92,7 @@ declare module 'claude-code' {
       statsMonth: string | null
       /** The cost of the session that is in the days already. */
       statsCounted: number
+      statsSpending: Shaped<StatsSpending>
     }
   }
 }

@@ -28,6 +28,16 @@ const CONFIG = [
   { key: 'outputStyle', value: 'default', options: ['default', 'Concise', 'Explanatory', 'Learning'] },
 ]
 
+const SPENDING = {
+  startedAt: START - 48 * MINUTE,
+  before: 0,
+  agents: [
+    { id: 'a1', name: 'Review the cart', model: 'claude-opus-5-5', usd: 0.71 },
+    { id: 'a2', name: 'Find the tests', model: 'claude-haiku-5-5', usd: 0.37 },
+  ],
+  rebuilds: [{ id: 'a1', count: 2, tokens: 236_000 }],
+}
+
 type Hook = { event: string; matcher: Record<string, unknown>; run: (...args: unknown[]) => unknown }
 
 /** What JSX in the plugin compiles to; Claude Code gives its own. */
@@ -55,7 +65,7 @@ export async function openHost(surface: RenderSurface, first: Figures, settings:
     ['tokens-1', {
       '2025-11': { input: 4_100_000, output: 1_000_000, cache: 92_000_000, saved: 0, usd: 96.4 },
       '2025-12': { input: 6_300_000, output: 1_500_000, cache: 141_000_000, saved: 212_000, usd: 147 },
-      ...Object.fromEntries([310_000, 240_000, 405_000, 180_000, 520_000, 90_000, 260_000, 330_000, 150_000, 280_000].map((input, back) => [day(back), { input, output: input / 4, cache: input * 22, saved: input / 20, usd: input / 43_000 }])),
+      ...Object.fromEntries([310_000, 240_000, 405_000, 180_000, 520_000, 90_000, 260_000, 330_000, 150_000, 280_000].map((input, back) => [day(back), { input, output: input / 4, cache: input * 22, saved: input / 20, usd: input / 43_000, mainUsd: (input / 43_000) * (0.36 + back / 50), agentsUsd: (input / 43_000) * (0.64 - back / 50) }])),
     }],
   ])
   const config = CONFIG.map(row => ({ label: '', kind: 'choice', isLocked: false, ...row }))
@@ -63,7 +73,7 @@ export async function openHost(surface: RenderSurface, first: Figures, settings:
   const contextOf = (tokens: number) => ({ tokens, window: WINDOW, percent: Math.round((tokens / WINDOW) * 100) })
 
   const $ = {
-    held: new Map<string, unknown>([['statsSession', { input: 42_000, output: 11_000, cache: 960_000, saved: 6_400, usd: 1.87 }]]),
+    held: new Map<string, unknown>([['statsSession', { input: 42_000, output: 11_000, cache: 960_000, saved: 6_400, usd: 1.87, mainUsd: 0.79, agentsUsd: 1.08 }], ['statsSpending', SPENDING]]),
     clock: { now: async () => now, every: (_: number, run: () => void) => void ticks.push(run) },
     env: { get: async () => undefined },
     store: { get: async (key: string) => store.get(key), set: async (key: string, value: unknown) => void store.set(key, value) },
@@ -116,6 +126,7 @@ export async function openHost(surface: RenderSurface, first: Figures, settings:
   const on = (event: string, ...rest: unknown[]) => {
     const run = rest.pop() as Hook['run']
     hooks.push({ event, matcher: (rest[0] ?? {}) as Hook['matcher'], run })
+    return { catch: () => undefined }
   }
   register(on as never, {} as never)
   const start = hooks.find(({ event }) => event === 'session.start')

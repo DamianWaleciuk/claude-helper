@@ -40,7 +40,7 @@ const CONFIG = [
 
 const drawn = async (ui: { drawn: () => Promise<unknown> }) => JSON.stringify(await ui.drawn())
 
-const engine = (on: On, stored: Record<string, unknown> = {}, usage: object = USAGE, surfaces: string[] = [], { report = REPORT, env = {} }: { report?: string; env?: Record<string, string> } = {}) => {
+const engine = (on: On, stored: Record<string, unknown> = {}, usage: object = USAGE, surfaces: string[] = [], { report = REPORT, env = {}, agents = [AGENT] }: { report?: string; env?: Record<string, string>; agents?: object[] } = {}) => {
   const opened: string[] = []
   const ran: string[] = []
   const set: Record<string, unknown> = {}
@@ -64,7 +64,7 @@ const engine = (on: On, stored: Record<string, unknown> = {}, usage: object = US
     return { text: '' }
   })
   on('session.usage', () => ({ value: usage }) as never)
-  on('agent.list', () => ({ value: [AGENT] }) as never)
+  on('agent.list', () => ({ value: agents }) as never)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', () => ({ value: { command: 'limits' } }))
   on('ui.open', (_, e) => {
@@ -88,7 +88,8 @@ test('the panel: percentages, agents, and a countdown, on every surface', async 
   const { clock, opened } = engine(on)
   await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
   await clock.settle()
-  expect(opened).toEqual(['usage'])
+  // Only `/limits` in the terminal opens it.
+  expect(opened).toEqual([])
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...pane('usage'), surface })
     expect(await drawn(ui)).toContain('23%')
@@ -151,10 +152,11 @@ test('a language chosen in the settings changes the panel', async ($, on) => {
   const { clock, opened } = engine(on)
   await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
   await clock.settle()
+  opened.push('settings')
   const ui = await $.ui.mount({ ...pane('settings'), surface: 'vscode' })
   await ui.press({ key: 'language-pl' })
   // The open pane gets its title in the new language.
-  expect(opened).toEqual(['usage', 'usage'])
+  expect(opened).toEqual(['settings', 'settings'])
   expect(await ui.find({ type: 'Text', text: /^Tydzień$/ })).toBeDefined()
   await ui.press({ key: 'shown-weekly' })
   // The preview follows at once.
@@ -256,6 +258,24 @@ test('in VS Code the limits are never a pane, whatever an older version saved or
   expect(opened.length).toBe(2)
   const band = await $.ui.mount({ plugin: 'session-helper', component: 'AbovePrompt', surface: 'vscode', props: bandProps } as const)
   expect(await drawn(band)).toContain('"2h 0m"')
+  await band.unmount()
+})
+
+test('in the desktop app the limits are above the prompt too, with no pane before the app joins nor after', async ($, on) => {
+  const surfaces: string[] = []
+  const { clock, opened } = engine(on, {}, USAGE, surfaces)
+  on('session.attach', (_, e) => ({ clientId: e.clientId }) as never)
+  await $.session.start({ cwd: '/', surface: null, isInteractive: true })
+  await clock.settle()
+  surfaces.push('desktop')
+  await $.session.attach({ clientId: 'c', surface: 'desktop' } as never)
+  await clock.settle()
+  expect(opened).toEqual([])
+  const band = await $.ui.mount({ plugin: 'session-helper', component: 'AbovePrompt', surface: 'desktop', props: bandProps } as const)
+  expect(await drawn(band)).toContain('"2h 0m"')
+  await band.press({ key: 'open-stats' })
+  await band.press({ key: 'open-settings' })
+  expect(opened).toEqual(['stats', 'settings'])
   await band.unmount()
 })
 
@@ -377,4 +397,119 @@ test('in VS Code the limits are in the band, under other plugins, and move', asy
   expect((await drawn(between)).split(`"${RULE}"`).length - 1).toBe(2)
   await between.unmount()
   await settings.unmount()
+})
+
+test('the statistics tell who spent what, and whose cache was written anew', async ($, on) => {
+  const usage = { ...USAGE, cost: { usd: 1 } }
+  const agents: object[] = []
+  const { clock } = engine(on, {}, usage, [], { agents })
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  const tokens = { input_tokens: 1, cache_creation_input_tokens: 150_000, output_tokens: 1, cache_read_input_tokens: 0, ephemeral_5m_input_tokens: 150_000, ephemeral_1h_input_tokens: 0, model: 'm' }
+  on('turn.step', async function* (_, e) {
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: tokens } as never
+  })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  const step = async (index: number) => {
+    for await (const _ of $.turn.step({ turnId: 't', index, model: 'm', messageCount: 1, agentId: 'a1' })) void _
+  }
+  await step(0)
+  await clock.advance(6 * 60_000)
+  await step(1)
+  agents.push({ ...AGENT, model: 'claude-opus-5-5', cost: { usd: 3 } })
+  usage.cost.usd = 5
+  await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId: '1', reason: 'answer', usage: tokens })
+  // Claude Code forgets an agent that ended.
+  agents.length = 0
+  for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
+    const ui = await $.ui.mount({ ...pane('stats'), surface })
+    for (const text of [/^What used it up$/, /^Conversation$/, /^opus · Look$/, /^25%$/, /^75%$/, /^1× 150k$/, /^Agents: Today 75% · 7 days 75% · 30 days 75%$/])
+      expect([surface, String(text), (await ui.find({ type: 'Text', text })) !== undefined]).toEqual([surface, String(text), true])
+    await ui.unmount()
+  }
+})
+
+const HELLO = { role: 'user' as const, text: 'Hello', toolUses: [] }
+
+test('a compaction is told what to keep, unless the person said so or turned it off', async ($, on) => {
+  const { clock } = engine(on)
+  const asked: (string | undefined)[] = []
+  on('session.compact', (_, e) => {
+    asked.push(e.instructions)
+    return { messages: e.messages }
+  })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await clock.settle()
+  await $.session.compact({ trigger: 'manual', messages: [HELLO] })
+  await $.session.compact({ trigger: 'manual', messages: [HELLO], instructions: 'only the plan' })
+  const ui = await $.ui.mount({ ...pane('settings'), surface: 'vscode' })
+  await ui.press({ key: 'is-keeping' })
+  await ui.unmount()
+  await $.session.compact({ trigger: 'manual', messages: [HELLO] })
+  expect(asked[0]).toContain('What holds')
+  expect(asked.slice(1)).toEqual(['only the plan', undefined])
+})
+
+test('a limit that runs out is told once, and its reset by one window alone', async ($, on) => {
+  const soon = { ...USAGE, rateLimits: [{ kind: 'five_hour', percentUsed: 85, resetsAt: iso(NOW + HOUR) }] }
+  const { clock } = engine(on, {}, soon, ['terminal'], { report: '' })
+  const toasts: string[] = []
+  const notes: string[] = []
+  on('ui.toast', (_, e) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  on('ui.notify', (_, e) => {
+    notes.push(`${e.title}: ${e.text}`)
+    return { value: { isSent: true, channel: 'client' } } as never
+  })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.advance(60_000)
+  expect(toasts).toEqual(['Session · At this pace: runs out in 43m'])
+  expect(notes).toEqual([])
+  await clock.advance(HOUR)
+  expect(notes).toEqual(['Limits: Session: the limit is reset'])
+  expect(toasts.length).toBe(1)
+})
+
+test('with alerts off, or nothing to draw on, no word is said', async ($, on) => {
+  const soon = { ...USAGE, rateLimits: [{ kind: 'five_hour', percentUsed: 85, resetsAt: iso(NOW + HOUR) }] }
+  const { clock } = engine(on, { settings: { hasLimitAlerts: false, hasCacheAlert: false } }, soon, ['terminal'], { report: '' })
+  const said: string[] = []
+  on('ui.toast', (_, e) => {
+    said.push(e.text)
+    return { value: undefined }
+  })
+  on('ui.notify', (_, e) => {
+    said.push(e.text)
+    return { value: { isSent: true, channel: 'client' } } as never
+  })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.advance(HOUR + 60_000)
+  expect(said).toEqual([])
+})
+
+test('an expired cache is told as the person begins to type, once', async ($, on) => {
+  const usage = { ...USAGE, promptCache: { isWarm: true, expiresAt: NOW, ttl: '1h', recacheTokens: 170_000 } }
+  const { clock } = engine(on, {}, usage)
+  const toasts: string[] = []
+  on('ui.toast', (_, e) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  on('prompt.edit', (_, e) => ({ text: `${e.text}${e.inputText}`, cursor: 1 }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  // The kit raises it, though its types do not list it.
+  const { edit } = $.prompt as unknown as { edit: (e: object) => Promise<{ text: string }> }
+  const type = async () => {
+    const box = await edit({ origin: { kind: 'composer' }, text: '', cursor: 0, start: 0, end: 0, inputText: 'a' })
+    await clock.settle()
+    return box
+  }
+  expect((await type()).text).toBe('a')
+  expect(toasts).toEqual([])
+  usage.promptCache.isWarm = false
+  await type()
+  await type()
+  expect(toasts).toEqual(['The prompt cache expired: your next message writes 170k tokens again.'])
 })
