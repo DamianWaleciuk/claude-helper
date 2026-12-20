@@ -54,6 +54,9 @@ const told = (ms: number) => {
   return `${at.toLocaleString('en-US', { month: 'short' })} ${at.getDate()}, ${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}`
 }
 
+/** The input of the last days, today first. */
+const SPENT = [310_000, 240_000, 405_000, 180_000, 520_000, 90_000, 260_000, 330_000, 150_000, 280_000]
+
 /** What `$.session.usage({ breakdown })` adds to the context, when a picture needs it. */
 export type Breakdown = Readonly<Record<string, unknown>>
 
@@ -63,12 +66,19 @@ export async function openHost(surface: RenderSurface, first: Figures, settings:
   const hooks: Hook[] = []
   const ticks: (() => void)[] = []
   const day = (back: number) => `2026-01-${String(12 - back).padStart(2, '0')}`
+  /** A day of work by the hour: a morning, an afternoon and a longer evening, a little other each day. */
+  const hoursOf = (usd: number, back: number) => {
+    const shape = [0, 0, 0, 0, 0, 0, 0, 1, 3, 6, 8, 7, 3, 2, 5, 7, 6, 3, 2, 4, 9, 11, 8, 3].map((part, hour) => part * (1 + ((hour + back * 5) % 4) / 5))
+    const whole = shape.reduce((sum, part) => sum + part, 0)
+    return shape.map(part => (usd * part) / whole)
+  }
   const store = new Map<string, unknown>([
     ['settings', settings],
+    ['hours-1', Object.fromEntries(SPENT.map((input, back) => [day(back), hoursOf(input / 43_000, back)]))],
     ['tokens-1', {
       '2025-11': { input: 4_100_000, output: 1_000_000, cache: 92_000_000, saved: 0, usd: 96.4 },
       '2025-12': { input: 6_300_000, output: 1_500_000, cache: 141_000_000, saved: 212_000, usd: 147 },
-      ...Object.fromEntries([310_000, 240_000, 405_000, 180_000, 520_000, 90_000, 260_000, 330_000, 150_000, 280_000].map((input, back) => [day(back), { input, output: input / 4, cache: input * 22, saved: input / 20, usd: input / 43_000, mainUsd: (input / 43_000) * (0.36 + back / 50), agentsUsd: (input / 43_000) * (0.64 - back / 50) }])),
+      ...Object.fromEntries(SPENT.map((input, back) => [day(back), { input, output: input / 4, cache: input * 22, saved: input / 20, usd: input / 43_000, mainUsd: (input / 43_000) * (0.36 + back / 50), agentsUsd: (input / 43_000) * (0.64 - back / 50) }])),
     }],
   ])
   const config = CONFIG.map(row => ({ label: '', kind: 'choice', isLocked: false, ...row }))

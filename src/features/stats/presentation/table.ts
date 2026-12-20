@@ -5,7 +5,7 @@ import { shortTokens } from '../../../shared/i18n/tokens'
 import { textWidth } from '../../../shared/text-width'
 import { DAY, dayOf } from '../../../shared/time'
 import type { ProjectRow } from '../domain/projects'
-import { sumBetween } from '../domain/tokens'
+import { sumBetween, sumOfAll } from '../domain/tokens'
 import type { Days, Tokens } from '../domain/tokens'
 
 export type Table = { heads: readonly string[]; rows: readonly { label: string; cells: readonly string[] }[] }
@@ -24,6 +24,7 @@ export const usedTable = (session: Tokens, days: Days, now: number, words: Words
     { label: words.daysBefore, tokens: sumOfLast(days, now, 7, 7) },
     { label: words.lastMonth, tokens: sumOfLast(days, now, 30) },
     { label: words.monthBefore, tokens: sumOfLast(days, now, 30, 30) },
+    { label: words.allTime, tokens: sumOfAll(days) },
   ].map(({ label, tokens: { input, output, cache } }) => ({ label, cells: [input, output, cache].map(shortTokens) })),
 })
 
@@ -39,6 +40,7 @@ export const savedTable = (session: Tokens, days: Days, now: number, words: Word
   rows: [
     { label: words.thisSession, cells: [shortTokens(session.saved), NONE] },
     ...besideBefore(days, now, words, ({ saved }) => shortTokens(saved)),
+    { label: words.allTime, cells: [shortTokens(sumOfAll(days).saved), NONE] },
   ],
 })
 
@@ -50,6 +52,7 @@ export const costTable = (session: number | null, days: Days, now: number, words
   rows: [
     ...(session === null ? [] : [{ label: words.thisSession, cells: [usdText(session), NONE] }]),
     ...besideBefore(days, now, words, ({ usd }) => usdText(usd)),
+    { label: words.allTime, cells: [usdText(sumOfAll(days).usd), NONE] },
   ],
 })
 

@@ -174,6 +174,17 @@ const context = async (): Promise<Scene> => {
   }
 }
 
+/** The statistics whole, at their widest: the tables, the busy days and hours, and the calendar of the month. */
+const stats = async (): Promise<Scene> => {
+  const host = await openHost('vscode', { ...BUSY, tokens: 118_000 })
+  await host.command('stats')
+  return {
+    path: 'media/stats.png', width: 1040, height: STATS_HEIGHT, lengthMs: 0,
+    draw: async () => `<div class="panel" style="height:${STATS_HEIGHT}px;padding-top:14px">${framed('Statistics', drawApp(await host.draw('Pane', pane(130), 'stats')))}</div>`,
+  }
+}
+const STATS_HEIGHT = 1070
+
 /** The group of the settings for alerts and advice. */
 const alerts = async (): Promise<Scene> => {
   const host = await openHost('vscode', BUSY)
@@ -247,4 +258,4 @@ const social = async (): Promise<Scene> => {
   }
 }
 
-export const SCENES: Readonly<Record<string, () => Promise<Scene>>> = { terminal, panel, desktop, settings, context, alerts, neighbours, bars, icon, social }
+export const SCENES: Readonly<Record<string, () => Promise<Scene>>> = { terminal, panel, desktop, settings, context, stats, alerts, neighbours, bars, icon, social }

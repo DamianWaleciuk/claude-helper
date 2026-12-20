@@ -25,3 +25,6 @@ export const dayOf = (now: number): string => {
   const two = (part: number) => String(part).padStart(2, '0')
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
 }
+
+/** The local hour, 0 to 23. */
+export const hourOf = (now: number): number => new Date(now).getHours()

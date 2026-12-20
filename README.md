@@ -125,23 +125,56 @@ The same bars right above the message box of a local session in the Code tab, wi
 
 ## 📈 Statistics
 
-`/helper stats` answers the questions behind the percentages:
+`/helper stats` answers the questions behind the percentages.
+
+<div align="center">
+
+<img src="media/stats.png" width="860" alt="The statistics: tables of the tokens used and saved with a row for all time, who used them, the pace of the limits, two charts of the busy days of the week and hours of the day, and the month as a calendar with each day shaded by its cost">
+
+</div>
 
 | Question | What you get |
 | --- | --- |
-| **Will it last?** | A forecast for each limit: whether it lasts until the reset or when it runs out, if you go on as you have since it began. |
-| **How long until auto-compact?** | The tokens left until then. |
-| **Where do the tokens go?** | Input, output and cache for this session, today, the last 7 and 30 days and as many days before them. |
-| **What used it up?** | The share of the conversation and of each agent, with its model, and how often a cache that had expired was written anew. The share of all agents today, in 7 and in 30 days. |
-| **Which month took the most?** | The same for a whole month, beside the month before it; ◀ and ▶ go from one to another. |
-| **How much was saved?** | The tokens Claude was spared by [leaving out passed tests and progress](#-saving-tokens), at about 4 characters a token: today, in 7 and in 30 days, each beside the same time before, and by month. |
-| **What would it cost?** | An estimate at API prices for the session, today, 7 and 30 days, each beside the same time before, and by month. On a subscription it is not a bill. |
+| 🔮 **Will it last?** | A forecast for each limit: whether it lasts until the reset or when it runs out, if you go on as you have since it began. |
+| 🗜️ **How long until auto-compact?** | The tokens left until then. |
+| 🔢 **Where do the tokens go?** | Input, output and cache for this session, today, the last 7 and 30 days and as many days before them, and for **all time**. |
+| 🤖 **What used it up?** | The share of the conversation and of each agent, with its model, and how often a cache that had expired was written anew. The share of all agents today, in 7 and in 30 days. |
+| ⏰ **When do you work the most?** | [The busy days and hours](#-busy-days-and-hours): the days of the week and the hours of the day, week by week or 8 weeks together. |
+| 🗓️ **Which month took the most?** | A whole month beside the month before it, and [the month as a calendar](#%EF%B8%8F-the-month-and-its-calendar); ◀ and ▶ go from one month to another. |
+| ✂️ **How much was saved?** | The tokens Claude was spared by [leaving out passed tests and progress](#-saving-tokens), at about 4 characters a token: today, in 7 and in 30 days, each beside the same time before, by month and for all time. |
+| 💵 **What would it cost?** | An estimate at API prices for the session, today, 7 and 30 days, each beside the same time before, by month and for all time. On a subscription it is not a bill. |
 
-Tokens and cost are counted from the day you install the plugin, so earlier months are not there.
+> [!NOTE]
+> Tokens and cost are counted from the day you install the plugin, so earlier months are not there. **All time** is everything since that day: nothing of it is forgotten.
 
 The shares go by the estimated cost, as Claude Code does not tell how much of a limit an agent took. An agent's cache lasts 5 minutes: one that waits longer, for a build or for another agent, pays for its whole context again.
 
-**Advice of the week.** Above the tables the pane may name the one thing that would save most this week, which is today and the 6 days before it. It takes the first rule that holds, and none if none does; it says nothing before 7 days are counted, or for a week that cost nothing. The same words come once as a short notice in each weekly window.
+### ⏰ Busy days and hours
+
+Two charts tell when you spend the most with Claude:
+
+| Chart | What it shows |
+| --- | --- |
+| **Days of the week** | Seven columns, Monday first. |
+| **Hours of the day** | Twenty-four columns, 0 to 23, in your own time zone. |
+
+Under them is one line with the busiest day, the busiest 3 hours in a row and the share of the weekend, for example `Most: Saturday 25% · 20–23 32% · Weekend 39%`.
+
+- **◀ and ▶** step through the weeks. The card opens on the last **8 weeks** together; a step back is this week alone, from Monday to Sunday, then each of the 7 before it.
+- **It goes by the estimated cost, not by time.** An hour in which Claude did much weighs more than one of small talk.
+- **A turn is counted in the hour it ended in**, as its cost is known only then.
+- **The days of the week are there at once**, from the days already counted. The hours are counted from the day this version is installed, and the card says from which day it has them. Hours older than 8 weeks are forgotten.
+- **The settings turn it off**, and the calendar with it; the hours are counted either way.
+
+### 🗓️ The month and its calendar
+
+The month view has the tokens, what was saved and the cost of a whole month beside the month before it. Under the table the month is a calendar: each day is as deep in colour as it cost beside the heaviest day of that month, in the colours you chose for the bars. A day with nothing counted keeps the palest shade.
+
+The calendar is there for the months whose days are still kept apart, which are the last 62 days. An older month is one sum, and says so in its place.
+
+### 💡 Advice of the week
+
+Above the tables the pane may name the one thing that would save most this week, which is today and the 6 days before it. It takes the first rule that holds, and none if none does; it says nothing before 7 days are counted, or for a week that cost nothing. The same words come once as a short notice in each weekly window.
 
 | Rule | The advice |
 | --- | --- |
@@ -153,7 +186,9 @@ The shares go by the estimated cost, as Claude Code does not tell how much of a 
 
 These lines are first guesses: the store of the machine they were set on held 2 days, so no week could be tried against them.
 
-**Projects.** A table of the projects you work in: today, 7 days, 30 days and the share of the cost of the 30 days, five rows and the rest as "others", and by month in the month view. It is off by default, and the settings turn it on. It is counted from the day this version is installed, whether it is shown or not. The paths of the projects stay in the plugin's store.
+### 📁 Projects
+
+A table of the projects you work in: today, 7 days, 30 days and the share of the cost of the 30 days, five rows and the rest as "others", and by month in the month view. It is off by default, and the settings turn it on. It is counted from the day this version is installed, whether it is shown or not. The paths of the projects stay in the plugin's store.
 
 ## 🧩 What fills the context
 
@@ -258,7 +293,7 @@ A new conversation is told once that a note is waiting, if it is younger than 7 
 | **General** | The language: English, Polish, German, Spanish, French, Japanese or Brazilian Portuguese. Whether to [save tokens](#-saving-tokens), and what a [compaction](#-compaction) keeps. In VS Code and the desktop app, the order of the limits among other plugins. |
 | **What is shown** | Which bars, with or without amounts and the auto-compact line, the percentage used or left, the time to a reset or its hour. |
 | **Look** | Four palettes, one of them safe for colour-blind eyes, the width of the bars, full or short names, and how early the colours warn. |
-| **Alerts and advice** | Alerts for the limits and an expired cache; what to tell you while Claude works without you (never, when it waits, or when it waits or is done) and after how long a turn it is done; a call auto mode could not judge; the advice of the week and the table of projects; the advice on the context; the reminders of the note. |
+| **Alerts and advice** | Alerts for the limits and an expired cache; what to tell you while Claude works without you (never, when it waits, or when it waits or is done) and after how long a turn it is done; a call auto mode could not judge; the advice of the week, the table of projects, and the busy days and hours with the calendar; the advice on the context; the reminders of the note. |
 | **Claude Code** | Settings of Claude Code itself: auto-compact and its window, the model, the default permissions, the answer style and a few switches. |
 
 <div align="center">
@@ -292,7 +327,7 @@ The two rows about Claude working without you are not in the terminal, which tel
 | **Tokens** | No model runs for this plugin. Only the request it adds to a [compaction](#-compaction) takes some: about 200 tokens, and a summary that is longer by some 1,300. `/helper handoff` costs one turn, as it asks Claude for the note. |
 | **Where the figures come from** | Claude Code itself. Every 5 minutes, once for all your windows, the plugin runs `claude -p /usage` in the background, which asks Anthropic for your limits, and `claude auth status`, which names your plan. |
 | **Your login** | The plugin never reads your login token. The answer about your account also holds your e-mail address; only the name of the plan is kept. |
-| **Stored** | On your computer only, in `~/.claude/plugins/store/`: the limits, the plan, tokens and cost by day and month, the resets you were told of, the projects you work in (their paths, for the table and the note) and your settings. Never prompts, answers or names of files. The names of agents are kept only in the session. |
+| **Stored** | On your computer only, in `~/.claude/plugins/store/`: the limits, the plan, tokens and cost by day and month, the cost by hour of the last 8 weeks, the resets you were told of, the projects you work in (their paths, for the table and the note) and your settings. Never prompts, answers or names of files. The names of agents are kept only in the session. |
 | **The note** | The answer to `/helper handoff` is kept in the same store, per project, and nowhere else: not in the repository, and nothing is sent. |
 | **Measuring** | `npm run measure` reads the conversations on this machine and prints counts only. It sends nothing. |
 

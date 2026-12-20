@@ -1,6 +1,6 @@
 # session-helper
 
-A Claude Code plugin (repository: claude-helper). Each thing it does is a feature of its own: `usage` (the bars: context, agents, limits), `stats` (tokens by day and month, who spent them, pace of the limits), `output` (leaves passed tests and progress out of what Claude reads), `compaction` (what a summary keeps), `alerts` (limits, an expired cache, Claude waiting or done, a call auto mode did not judge), `context` (what fills the context, with advice), `handoff` (the note across a break), `settings` and `navigation` (where the limits stand in the apps, `/helper`).
+A Claude Code plugin (repository: claude-helper). Each thing it does is a feature of its own: `usage` (the bars: context, agents, limits), `stats` (tokens by day and month, who spent them, pace of the limits, the busy days and hours), `output` (leaves passed tests and progress out of what Claude reads), `compaction` (what a summary keeps), `alerts` (limits, an expired cache, Claude waiting or done, a call auto mode did not judge), `context` (what fills the context, with advice), `handoff` (the note across a break), `settings` and `navigation` (where the limits stand in the apps, `/helper`).
 Talk to the owner in Polish; code, comments, commits and the README are in English. What the plugin shows is in seven languages, English by default.
 
 ## Commands
@@ -48,6 +48,8 @@ Plugins get no limit of a single model (Fable) and no plan from the API. `ask-cl
 `output` drops only lines it knows as noise (`domain/noise.ts`) from commands that only build, test or install (`domain/command.ts`); a line or a command it does not know stays whole. Never turn that round into a list of what to keep, and never cut the middle of an output: what is lost there makes Claude run the command again. A failed command is passed on whole, as the engine takes nothing but `deny` in its place, which reads as if it never ran (tried in 2.1.353). A new tool gets a line in `TOOLS` of `tests/output/`.
 
 Who spent what goes by `cost` of `$.agent.list()`, a part of the session's; the engine forgets agents that ended, so `statsSpending` keeps them. Nothing tells the share of a limit by agent, so never call it that. An expired cache is seen in `turn.step` (`stats/domain/spending.ts`).
+
+The busy times go by cost, never call them time worked. The hours are in `hours-1` of `$.store`, the cost of each hour of the last 56 days, written as a turn ends; the days of the week come from the days of `tokens-1`. The calendar of a month is drawn from the days kept apart (`KEPT_DAYS`), in shades between those two colours (`shadesOf`). The card opens on the 8 weeks together (`statsWeek` null) and steps through each alone, as the month does. Both charts are one drawing (`stats/presentation/rhythm.ts`): a track in the ground of the rest of a bar, filled in the colour of what is used.
 
 `compaction` only adds instructions, and none where the person gave their own; its hook has a `.catch`, as a full conversation must be compacted whatever fails. Measure a change to its words, on a conversation made anew, compacted twice, several times with and without: the first wording, "word for word" alone, lost every reason in 2 of 4 tries and was worse than nothing.
 

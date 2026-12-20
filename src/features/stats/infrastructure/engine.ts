@@ -3,11 +3,13 @@ import type { AgentInfo, EngineInterface, ModelUsage } from 'claude-code'
 
 import { projectOf } from '../../../shared/project'
 import type { StatsPorts } from '../application/record-tokens'
-import { PROJECTS_KEY } from '../constants'
+import { HOURS_KEY, PROJECTS_KEY } from '../constants'
 import { addRebuild, begin, NO_SPENDING, noteAgents, partCost } from '../domain/spending'
 import type { SpentAgent, Spending } from '../domain/spending'
 import { parseProjects } from '../domain/projects'
 import type { Projects } from '../domain/projects'
+import { parseHours } from '../domain/rhythm'
+import type { Hours } from '../domain/rhythm'
 import { add, costSince, NO_TOKENS, parseDays } from '../domain/tokens'
 import type { Days, Tokens } from '../domain/tokens'
 
@@ -90,6 +92,10 @@ export async function readProjects($: EngineInterface): Promise<Projects> {
   return parseProjects(await $.store.get(PROJECTS_KEY))
 }
 
+export async function readHours($: EngineInterface): Promise<Hours> {
+  return parseHours(await $.store.get(HOURS_KEY))
+}
+
 export function statsPorts($: EngineInterface): StatsPorts {
   return {
     now: () => $.clock.now(),
@@ -98,6 +104,7 @@ export function statsPorts($: EngineInterface): StatsPorts {
       await update($, sessionAtom, held => add(held, tokens))
     },
     changeDays: change => changeStored($, STORE_KEY, parseDays, change),
+    changeHours: change => changeStored($, HOURS_KEY, parseHours, change),
     changeProjects: change => changeStored($, PROJECTS_KEY, parseProjects, change),
   }
 }

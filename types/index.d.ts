@@ -36,6 +36,8 @@ export type HelperSettings = {
   hasAdvice: boolean
   /** The table of projects in the statistics. */
   hasProjects: boolean
+  /** The charts of the busy days and hours in the statistics. */
+  hasRhythm: boolean
   /** The advice in the pane of the context. */
   hasContextAdvice: boolean
   /** Reminders of the handoff note. */
@@ -112,6 +114,8 @@ declare module 'claude-code' {
       statsSession: Shaped<StatsTokens>
       /** The month looked at, `2026-01`; null for the one it is. */
       statsMonth: string | null
+      /** The week of the busy times looked at, by its Monday; null for all of them together. */
+      statsWeek: string | null
       /** The cost of the session that is in the days already. */
       statsCounted: number
       statsSpending: Shaped<StatsSpending>

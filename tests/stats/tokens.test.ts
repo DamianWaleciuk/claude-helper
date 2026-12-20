@@ -56,12 +56,13 @@ test('what was saved stands beside the same time before', () => {
     { label: 'Today', cells: ['6', '4'] },
     { label: '7 days', cells: ['10', '4'] },
     { label: '30 days', cells: ['14', '4'] },
+    { label: 'All time', cells: ['18', '–'] },
   ])
 })
 
 test('the cost of days and weeks, and no part of a session twice', () => {
   const now = new Date(2026, 1, 28, 12).getTime()
   const days = { '2026-02-10': { ...one, usd: 120 }, '2026-02-20': one, '2026-02-28': { ...one, usd: 2.25 } }
-  expect(costTable(1.234, days, now, wordsIn('en')).rows.map(({ cells }) => cells)).toEqual([['$1.23', '–'], ['$2.25', '$0.00'], ['$2.25', '$0.50'], ['$123', '$0.00']])
+  expect(costTable(1.234, days, now, wordsIn('en')).rows.map(({ cells }) => cells)).toEqual([['$1.23', '–'], ['$2.25', '$0.00'], ['$2.25', '$0.50'], ['$123', '$0.00'], ['$123', '–']])
   expect([costSince(0, 1), costSince(1, 1.5), costSince(1.5, 1.5), costSince(9, 0.25)]).toEqual([1, 0.5, 0, 0.25])
 })

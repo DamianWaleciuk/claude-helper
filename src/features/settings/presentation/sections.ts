@@ -104,6 +104,7 @@ export const sectionsOf = (settings: Settings, words: Words, { hasModels, isInAp
       many(words.stats, [
         flag('stats-advice', words.adviceOfWeek, settings.hasAdvice, held => ({ hasAdvice: !held.hasAdvice })),
         flag('stats-projects', words.projectsTable, settings.hasProjects, held => ({ hasProjects: !held.hasProjects })),
+        flag('stats-rhythm', words.busyTimes, settings.hasRhythm, held => ({ hasRhythm: !held.hasRhythm })),
       ]),
       many(words.context, [flag('context-advice', words.contextAdvice, settings.hasContextAdvice, held => ({ hasContextAdvice: !held.hasContextAdvice }))]),
       many(words.noteTitle, [flag('handoff-hints', words.handoffHints, settings.hasHandoff, held => ({ hasHandoff: !held.hasHandoff }))]),

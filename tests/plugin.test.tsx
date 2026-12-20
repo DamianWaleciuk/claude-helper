@@ -214,7 +214,8 @@ test('the cost goes to the day once, less what a resumed session brought along',
   const ui = await $.ui.mount({ ...pane('stats'), surface: 'vscode' })
   expect(await drawn(ui)).toContain('"$5.75"')
   // Today, 7 and 30 days, and the month.
-  expect((await drawn(ui)).split('"$0.75"').length - 1).toBe(4)
+  // Today, 7 days, 30 days, the month, and all time.
+  expect((await drawn(ui)).split('"$0.75"').length - 1).toBe(5)
   await ui.unmount()
 })
 
@@ -747,6 +748,8 @@ test('turns that end together in one project lose nothing', async ($, on) => {
   // The cost goes to one turn, the tokens to every one: a dropped write shows in whatever order they ran.
   const projects = held.get('projects-1')?.value as Record<string, { days: Record<string, { input: number; output: number; usd: number }> }>
   expect(projects['/work/a']?.days['2026-01-10']).toMatchObject({ input: 3, output: 3, usd: 3 })
+  // The hours are changed as safely: the cost of the turns is in the hour they ended in.
+  expect((held.get('hours-1')?.value as Record<string, number[]>)['2026-01-10']?.[new Date(NOW).getHours()]).toBe(3)
   const ui = await $.ui.mount({ ...pane('stats'), surface: 'vscode' })
   // The cost is taken once between them; all three turns are in the one project.
   expect(await rowOf(ui, 'a')).toContain('"$3.00"')
@@ -791,6 +794,77 @@ test('with it on the five heaviest are drawn by name and the rest in a row of th
   expect(text).not.toContain('"proj-0"')
   // The month view draws the month's projects in a card of its own.
   expect(await ui.find({ type: 'Text', text: /^Projects · January 2026$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+const AT = new Date(NOW).getHours()
+const FRIDAY = { 'tokens-1': { '2026-01-09': { input: 1, output: 1, cache: 1, usd: 4 } } }
+
+test('a turn is counted in its hour, and the busy times are drawn from it', async ($, on) => {
+  const { clock, usage, turn } = projectEngine(on, {}, { cwd: '/work/a' })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  usage.cost.usd = 2
+  await $.turn.complete({ ...turn, turnId: '1' })
+  const terminal = await $.ui.mount({ ...pane('stats'), surface: 'terminal' })
+  const text = await drawn(terminal)
+  expect(text).toContain('["Busy times"]')
+  expect(text).toContain('["8 weeks"]')
+  expect(text).toContain(`Most: Saturday 100% · ${AT}–${(AT + 3) % 24} 100% · Weekend 100%`)
+  // The weeks begin before the hours do, and the card says from when they are there.
+  expect(text).toContain('Hours counted since 10 Jan')
+  // In the terminal the columns are cells, with the names of the days under them.
+  expect(text).toContain('Mon Tue Wed Thu Fri Sat Sun')
+  expect(text).not.toContain('<svg')
+  // A step back is this week alone, another the week before it, which has nothing; and forth again all of them.
+  await terminal.press({ key: 'week-before' })
+  expect(await drawn(terminal)).toContain('11 Jan"]')
+  expect(await drawn(terminal)).not.toContain('["8 weeks"]')
+  expect(await drawn(terminal)).toContain('Most: Saturday 100%')
+  await terminal.press({ key: 'week-before' })
+  expect(await drawn(terminal)).toContain('Most: –"')
+  expect(await drawn(terminal)).toContain('Mon Tue Wed Thu Fri Sat Sun')
+  await terminal.press({ key: 'week-after' })
+  await terminal.press({ key: 'week-after' })
+  expect(await drawn(terminal)).toContain('["8 weeks"]')
+  await terminal.unmount()
+  // In the apps each chart is one picture, which says what it shows.
+  const app = await $.ui.mount({ ...pane('stats'), surface: 'vscode' })
+  const pictures = (await drawn(app)).split('<svg').length - 1
+  // The days of the week, the hours, and the calendar of the month.
+  expect(pictures).toBe(3)
+  expect(await drawn(app)).toContain('"alt":"Saturday 100%"')
+  await app.unmount()
+})
+
+// Review Focus (2): days of a version that counted no hours still tell the days of the week.
+test('with no hours counted yet the days of the week are drawn alone', async ($, on) => {
+  const { clock } = engine(on, { ...FRIDAY, 'hours-1': { '2026-01-09': [1, 2] } })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount({ ...pane('stats'), surface: 'terminal' })
+  const text = await drawn(ui)
+  expect(text).toContain('Most: Friday 100% · Weekend 0%"')
+  expect(text).toContain('Hours are counted from today')
+  await ui.unmount()
+})
+
+// Review Focus (4): nothing counted, nothing drawn.
+test('the busy times are not drawn with no cost, nor with the setting off', async ($, on) => {
+  const { clock } = engine(on, { ...FRIDAY, settings: { hasRhythm: false } })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const off = await $.ui.mount({ ...pane('stats'), surface: 'terminal' })
+  expect(await drawn(off)).not.toContain('Busy times')
+  await off.unmount()
+})
+
+test('the busy times are not drawn with no cost in the days', async ($, on) => {
+  const { clock } = engine(on, {})
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount({ ...pane('stats'), surface: 'terminal' })
+  expect(await drawn(ui)).not.toContain('Busy times')
   await ui.unmount()
 })
 

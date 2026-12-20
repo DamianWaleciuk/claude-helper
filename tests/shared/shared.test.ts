@@ -56,6 +56,8 @@ test('the settings of alerts and advice have defaults and fall back', () => {
   expect(parseSettings({ stateAlert: 'waiting', doneAfterMinutes: 5 })).toMatchObject({ stateAlert: 'waiting', doneAfterMinutes: 5 })
   expect(parseSettings({ hasProjects: true }).hasProjects).toBe(true)
   expect(parseSettings({ hasProjects: 'yes' }).hasProjects).toBe(false)
+  expect(parseSettings({}).hasRhythm).toBe(true)
+  expect(parseSettings({ hasRhythm: false }).hasRhythm).toBe(false)
 })
 
 test('every language has the same words as English, and the same places in them', () => {

@@ -4,22 +4,29 @@ import { drawCard, drawColumns, insideOf } from '../../../shared/card'
 import { wordsIn } from '../../../shared/i18n'
 import { PANES } from '../../../shared/panes'
 import { readSettings } from '../../../shared/settings/state'
+import { PALETTES } from '../../../shared/theme/colors'
 import { dayOf } from '../../../shared/time'
 import { AGENTS_SHOWN, paceOf, readUsage, SESSION_LIMIT, WEEKLY_LIMIT } from '../../usage/api'
+import { RHYTHM_WEEKS } from '../constants'
 import { adviceOf } from '../domain/advice'
 import { projectRows, projectsOfMonth } from '../domain/projects'
+import { byHour, byWeekday, firstDay, weeksUntil } from '../domain/rhythm'
 import { monthOf, monthsUntil, sumOfMonth } from '../domain/tokens'
-import { readProjects, readSpending, readTokens } from '../infrastructure/engine'
+import { readHours, readProjects, readSpending, readTokens } from '../infrastructure/engine'
 import { chooseMonth, readMonth } from '../infrastructure/month'
+import { chooseWeek, readWeek } from '../infrastructure/week'
 import { adviceText } from './advice'
+import { drawCalendar } from './calendar-view'
 import { amountLine, compactLine, paceLine } from './lines'
+import { dayText, rangeText } from './rhythm'
+import { drawRhythm } from './rhythm-view'
 import { agentsLine, spendingTable } from './spending'
 import { costTable, isFitting, monthName, monthProjectsTable, monthTable, projectsTable, savedTable, sumOfLast, usedTable } from './table'
 import { drawTable } from './table-view'
 
 export const registerStatsView = (on: On): void => {
   on('ui.render', { component: 'Pane', requestId: PANES.stats }, async ($, e) => {
-    const { language, isTrimming, hasProjects, hasAdvice } = await readSettings($)
+    const { language, isTrimming, hasProjects, hasAdvice, hasRhythm, colors } = await readSettings($)
     const words = wordsIn(language)
     const { context, limits, agents, plan, models, now } = await readUsage($)
     const { session, days } = await readTokens($)
@@ -43,10 +50,11 @@ export const registerStatsView = (on: On): void => {
     const chosen = await readMonth($)
     const at = chosen !== null && months.includes(chosen) ? months.indexOf(chosen) : months.length - 1
     const month = months[at] ?? ''
-    /** A step to another month; with none there it stays, dim, so that nothing moves. */
-    const step = (key: string, sign: string, to: string | undefined) => (
-      <Button key={key} plain label={sign} dimColor={to === undefined} onPress={() => (to === undefined ? undefined : chooseMonth($, to))} />
+    /** A step to another month or week; with none there it stays, dim, so that nothing moves. */
+    const step = (key: string, sign: string, go: (() => Promise<void>) | undefined) => (
+      <Button key={key} plain label={sign} dimColor={go === undefined} onPress={() => go?.()} />
     )
+    const toMonth = (to: string | undefined) => (to === undefined ? undefined : () => chooseMonth($, to))
 
     const used = usedTable(session, days, now, words)
     const saved = savedTable(session, days, now, words)
@@ -62,6 +70,32 @@ export const registerStatsView = (on: On): void => {
     const isWide = [used, saved, inMonth, costs, ...tables.flatMap(table => (table ? [table] : []))].every(table => isFitting(table, half))
     const inside = isWide ? half : insideOf(e.props.bodyColumns, isTerminal, false)
     const lines = (content: RenderChildren) => <Box flexDirection="column">{content}</Box>
+
+    /** The busy times: all the weeks together, which is where it opens, and a step back each of them alone. */
+    async function rhythmCard() {
+      const weeks = weeksUntil(dayOf(now), RHYTHM_WEEKS)
+      if (!byWeekday(days, weeks.flat()).some(cost => cost > 0)) return null
+      const chosenWeek = await readWeek($)
+      const found = weeks.findIndex(week => week[0] === chosenWeek)
+      const weekAt = found < 0 ? weeks.length : found
+      const shown = weeks[weekAt] ?? weeks.flat()
+      const [first = '', last = ''] = [shown[0], shown.at(-1)]
+      const hours = await readHours($)
+      const since = firstDay(hours)
+      const note = since === null ? words.hoursFromToday : since > first ? `${words.hoursSince} ${dayText(since, language)}` : null
+      const before = weeks[weekAt - 1]?.[0]
+      const title = (
+        <Box flexWrap="nowrap" columnGap={2}>
+          <Text bold>{words.busyTimes}</Text>
+          {step('week-before', '◀', before === undefined ? undefined : () => chooseWeek($, before))}
+          <Text bold>{weekAt === weeks.length ? words.eightWeeks : rangeText(first, last, language)}</Text>
+          {step('week-after', '▶', weekAt === weeks.length ? undefined : () => chooseWeek($, weeks[weekAt + 1]?.[0] ?? null))}
+        </Box>
+      )
+      return drawRhythm(parts, isTerminal, inside, title, { weekdays: byWeekday(days, shown), hours: byHour(hours, shown), note, palette: PALETTES[colors], language }, words)
+    }
+
+    const rhythm = hasRhythm ? await rhythmCard() : null
 
     const byAgents = agentsLine([
       { label: words.today, tokens: sumOfLast(days, now, 1) },
@@ -91,6 +125,8 @@ export const registerStatsView = (on: On): void => {
       ...(tables[0] ? [drawCard(parts, isTerminal, words.projectsTable, drawTable(parts, tables[0], inside))] : []),
     ]
     const right = [
+      // First, where two columns stand: the charts are what the eye goes to.
+      ...(rhythm ? [rhythm] : []),
       drawCard(parts, isTerminal, words.savedTokens, [
         drawTable(parts, saved, inside),
         <Text dimColor>{isTrimming ? words.savedNote : words.savingOff}</Text>,
@@ -99,11 +135,11 @@ export const registerStatsView = (on: On): void => {
         parts,
         isTerminal,
         <Box flexWrap="nowrap" columnGap={2}>
-          {step('month-before', '◀', months[at - 1])}
+          {step('month-before', '◀', toMonth(months[at - 1]))}
           <Text bold>{monthName(month, language)}</Text>
-          {step('month-after', '▶', months[at + 1])}
+          {step('month-after', '▶', toMonth(months[at + 1]))}
         </Box>,
-        drawTable(parts, inMonth, inside),
+        [drawTable(parts, inMonth, inside), hasRhythm && drawCalendar(parts, isTerminal, month, days, PALETTES[colors], language, words)],
       ),
       drawCard(parts, isTerminal, words.planAndCost, [
         plan !== null && <Text>{`${words.plan}: ${plan.charAt(0).toUpperCase()}${plan.slice(1)}`}</Text>,

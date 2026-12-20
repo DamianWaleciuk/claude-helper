@@ -43,6 +43,26 @@ export const PALETTES = {
   colorBlind: { ok: tone('#56b4e9'), warning: tone('#f0e442'), error: tone('#e8702a') },
 } as const satisfies Record<string, Palette>
 
+const luminanceOf = (hex: string): number => {
+  const [red = 0, green = 0, blue = 0] = channels(hex).map(value => value / 255).map(part => (part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+/** How far apart two colours are to the eye, from 1 to 21. */
+export const contrastOf = (a: string, b: string): number => {
+  const [dark, light] = [luminanceOf(a), luminanceOf(b)].sort((one, other) => one - other)
+  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05)
+}
+
+/**
+ * The shades from the rest of a bar to what is used of it, `steps` of them over the first, for what is told by how deep its colour is.
+ * Each has the ink of the two that reads better on it.
+ */
+export const shadesOf = ({ ok: { used, rest } }: Palette, steps: number): Paint[] =>
+  Array.from({ length: steps + 1 }, (_, at) => {
+    const ground = mixed(rest.ground, used.ground, at / steps)
+    return { ground, ink: contrastOf(ground, used.ink) >= contrastOf(ground, rest.ink) ? used.ink : rest.ink }
+  })
+
 /** The colours at a heat from 0 to 1: over the one of a warning to the one of an error, without a leap. */
 export const toneAt = ({ ok, warning, error }: Palette, heat: number): Tone => {
   if (heat <= 0) return ok

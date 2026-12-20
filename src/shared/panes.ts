@@ -7,16 +7,19 @@ import { syncSettings } from './settings/state'
 export const PANES = { limits: 'usage', stats: 'stats', context: 'context', settings: 'settings' } as const
 export type PaneName = keyof typeof PANES
 
-const ROWS: Readonly<Record<PaneName, number>> = { limits: 2, stats: 26, context: 14, settings: 18 }
+const ROWS: Readonly<Record<PaneName, number>> = { limits: 2, stats: 29, context: 14, settings: 18 }
 
 /** What the table of projects adds to the statistics, with its heading and the row of the others. */
 const PROJECTS_ROWS = 9
+/** What the charts of the busy times add to them: three rows of columns, their names, the busiest and a note; and the calendar of the month, of six weeks at most. */
+const RHYTHM_ROWS = 8 + 7
 
 /** Opens a pane; says whether it is drawn. `isAsked` is for one the person called for: it takes the keys. */
 export async function openPane($: EngineInterface, name: PaneName, isAsked: boolean): Promise<boolean> {
-  const { language, hasProjects } = await syncSettings($)
+  const { language, hasProjects, hasRhythm } = await syncSettings($)
   const title = wordsIn(language)[name]
-  const common = { id: PANES[name], title, rows: ROWS[name] + (name === 'stats' && hasProjects ? PROJECTS_ROWS : 0) }
+  const more = name === 'stats' ? (hasProjects ? PROJECTS_ROWS : 0) + (hasRhythm ? RHYTHM_ROWS : 0) : 0
+  const common = { id: PANES[name], title, rows: ROWS[name] + more }
   // The limits stay beside the work. The others are read and left.
   const isRead = isAsked && name !== 'limits'
   const { isPlaced } = await $.ui.open({ ...common, ...(isRead ? { focus: true, closeOnEscape: true } : {}) })

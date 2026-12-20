@@ -46,6 +46,9 @@ const sumOf = (days: Days, isIn: (day: string) => boolean): Tokens =>
 export const sumBetween = (days: Days, first: string, last: string): Tokens =>
   sumOf(days, day => day.length > MONTH_LENGTH && day >= first && day <= last)
 
+/** All that was ever counted, the months summed up with it. */
+export const sumOfAll = (days: Days): Tokens => sumOf(days, () => true)
+
 export const sumOfMonth = (days: Days, month: string): Tokens => sumOf(days, day => monthOf(day) === month)
 
 /** Every month from the first one counted to this one, also those between with nothing in them. */
