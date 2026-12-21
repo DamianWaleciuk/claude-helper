@@ -16,14 +16,25 @@ export type Choice = {
   isChosen: boolean
   /** The colour it stands for. */
   swatch?: string
+  /** A name of Claude Code's own, shown as Claude Code shows it. */
+  isOwnName?: boolean
   target: Target
 }
-/** `one`: a choice among these; `many`: each is on or off; `do`: what a press does. `note` tells how it stands. */
-export type Row = { title: string; kind: 'one' | 'many' | 'do'; choices: Choice[]; note?: string }
+/** `one`: a choice among these; `many`: each is on or off; `do`: what a press does. `note` tells how it stands; `link` leads out of the pane. */
+export type Row = { title: string; kind: 'one' | 'many' | 'do'; choices: Choice[]; note?: string; link?: { label: string; href: string } }
+
+/** Where every feature is told of at length. */
+export const DOCUMENTATION_URL = 'https://github.com/DamianWaleciuk/claude-helper#readme'
 export type Section = { id: 'general' | 'content' | 'look' | 'alerts' | 'claude'; title: string; rows: Row[] }
 
+/** Sentence case, the one standard of every title and button: the first letter capital, in every language. */
+export const capitalized = (text: string): string => text.replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase())
+
 /** What a choice is called on its button: a tick says that it is chosen, or on. */
-export const labelOf = (kind: Row['kind'], { label, isChosen }: Choice): string => (kind !== 'do' && isChosen ? `✓ ${label}` : label)
+export const labelOf = (kind: Row['kind'], { label, isChosen, isOwnName }: Choice): string => {
+  const shown = isOwnName === true ? label : capitalized(label)
+  return kind !== 'do' && isChosen ? `✓ ${shown}` : shown
+}
 
 const own = (change: (held: Settings) => Partial<Settings>): Target => ({ of: 'plugin', change })
 
@@ -64,7 +75,7 @@ export const sectionsOf = (settings: Settings, words: Words, { hasModels, isInAp
       ? [{
           title: words.order,
           kind: 'do',
-          choices: [move('order-up', `▲ ${words.up}`, below + 1), move('order-down', `▼ ${words.down}`, below - 1)],
+          choices: [move('order-up', `▲ ${capitalized(words.up)}`, below + 1), move('order-down', `▼ ${capitalized(words.down)}`, below - 1)],
           note: band.map(name => (name === plugin ? `[${words.limits}]` : name)).join(' → '),
         }]
       : []
@@ -157,6 +168,7 @@ export const sectionsOf = (settings: Settings, words: Words, { hasModels, isInAp
           }],
         },
         ...places,
+        { title: words.help, kind: 'do', choices: [], link: { label: words.documentation, href: DOCUMENTATION_URL } },
       ],
     },
     {
@@ -200,7 +212,7 @@ export const sectionsOf = (settings: Settings, words: Words, { hasModels, isInAp
       title: words.look,
       rows: [
         row(words.colors, 'colors', value => ({ swatch: PALETTES[value as Settings['colors']].ok.used.ground })),
-        row(words.barWidth, 'barWidth'),
+        row(words.barWidth, 'barWidth', value => (value === 'normal' ? { label: words.normalWidth } : {})),
         row(words.labels, 'labels'),
         row(words.warnings, 'warnings', thresholds),
       ],

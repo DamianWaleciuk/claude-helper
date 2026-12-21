@@ -304,7 +304,7 @@ test('the settings draw on every surface, narrow and wide', async ($, on) => {
       const { props, ...rest } = pane('settings')
       const ui = await $.ui.mount({ ...rest, props: { ...props, bodyColumns }, surface })
       const heights = new Set<unknown>()
-      for (const [section, key, text] of [['content', 'shown-details', '✓ '], ['look', 'warnings-normal', '✓ normal 80/90%'], ['general', 'language-en', '✓ English']] as const) {
+      for (const [section, key, text] of [['content', 'shown-details', '✓ '], ['look', 'warnings-normal', '✓ Normal 80/90%'], ['general', 'language-en', '✓ English']] as const) {
         await ui.press(tab(section, surface))
         const button = await ui.find({ key })
         expect(button?.text).toContain(text)
@@ -317,6 +317,8 @@ test('the settings draw on every surface, narrow and wide', async ($, on) => {
         expect(all.indexOf('Context')).toBeLessThan(all.indexOf('section-general'))
       }
       expect(await ui.find({ key: 'warnings-normal' })).toBeUndefined()
+      // The general group leads to the documentation.
+      expect((await ui.find({ type: 'Link' }))?.props['href']).toBe('https://github.com/DamianWaleciuk/claude-helper#readme')
       // Every group is as high as the tallest, so nothing moves from one to another.
       expect(heights.size).toBe(1)
       expect([...heights][0]).toBeGreaterThan(5)

@@ -30,6 +30,7 @@ tests/<feature>/
 - `domain` imports no other layer, `application` only `domain`. `infrastructure` and `presentation` may import both, and `presentation` reads state through `infrastructure/state.ts`.
 - A feature may use another only through its `api.ts`, and one way: `stats` and `settings` use `usage`, `settings` uses `navigation`, `output` uses `stats`, `context` uses `usage`, `navigation` uses `context` and `handoff`, and `alerts` uses `usage` and `stats`. What two need and neither owns is in `src/shared/` (`stats` and `handoff` share `project.ts`).
 - Colours are only in `src/shared/theme/colors.ts`, numbers of a feature in its `constants.ts`, words only in `src/shared/i18n/words/` (a new word goes in all seven files).
+- The settings are in sentence case in every language: a tab, a title and a button begin with a capital, `labelOf` makes it so (`tests/settings/case.test.ts`). Only Claude Code's own names (`isOwnName`) stay as it writes them.
 - Leave out a layer a small feature has no use for.
 - New feature: its folder, `registerX(on)` in its `index.ts`, a call in `hooks/register.ts` (and `startX($)` if it has work at the start), tests, a section in the README. Its keys in `types/index.d.ts` start with its name (`usageLimits`).
 

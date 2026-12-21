@@ -31,6 +31,7 @@ export function drawApp(node: unknown, pointer?: Pointer): string {
       const [, heading, linked, words] = /^(### )?(?:\[(.*)\]\(.*\)|(.*))$/.exec(String(props['text'])) ?? []
       return `<span class="plain${heading === undefined ? '' : linked === undefined ? ' heading' : ' heading link'}">${linked ?? words ?? ''}${hand}</span>`
     }
+    if (type === 'Link') return `<span class="plain link">${children.length > 0 ? draw(children) : escape(String(props['label'] ?? props['href']))}${hand}</span>`
     if (type === 'Svg') return `<img width="${Number(props['width'])}" height="${Number(props['height'])}" src="data:image/svg+xml;base64,${Buffer.from(String(props['source'])).toString('base64')}">`
     throw new Error(`No way to draw a ${type}`)
   }

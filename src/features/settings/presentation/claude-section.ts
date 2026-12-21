@@ -26,6 +26,7 @@ export const claudeSection = ({ rows, compactWindow }: ClaudeSettings, { window,
       key: `claude-${key}-${value}`,
       // Claude Code's own names, as it shows them.
       label: value,
+      isOwnName: true,
       isChosen: held(key)?.value === value,
       target: { of: 'claude', key, value },
     })),

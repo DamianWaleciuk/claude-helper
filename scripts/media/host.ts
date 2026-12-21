@@ -19,7 +19,7 @@ const START = new Date(2026, 0, 12, 10, 0).getTime()
 const RESETS = { session: START + 2 * HOUR + 14 * MINUTE, week: START + 76 * HOUR }
 const WINDOW = 200_000
 const COMPACT_AT = 167_000
-const ELEMENTS = Object.fromEntries(['Box', 'Text', 'Button', 'Svg', 'Markdown'].map(name => [name, name]))
+const ELEMENTS = Object.fromEntries(['Box', 'Text', 'Button', 'Svg', 'Markdown', 'Link'].map(name => [name, name]))
 const CONFIG = [
   ...['autoCompact', 'idleCompaction', 'autoContinueAtUsageLimit', 'turnDuration', 'tips'].map(key => ({ key, value: true })),
   { key: 'promptSuggestionEnabled', value: false },

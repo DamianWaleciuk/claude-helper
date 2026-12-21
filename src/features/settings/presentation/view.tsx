@@ -25,7 +25,7 @@ export const registerSettings = (on: On): void => {
     const view = await readView($, e.props.view.agentId)
     const isTerminal = e.surface === 'terminal'
     const parts = $.ui.resolve(e)
-    const { Box, Button, Text } = parts
+    const { Box, Button, Link, Text } = parts
 
     const { models, context } = await readUsage($)
 
@@ -40,7 +40,7 @@ export const registerSettings = (on: On): void => {
       if (language !== settings.language) await retitlePanes($)
     }
 
-    const drawRow = ({ title, kind, choices, note }: Row, titleWidth: number) => (
+    const drawRow = ({ title, kind, choices, note, link }: Row, titleWidth: number) => (
       <Box flexWrap="nowrap" columnGap={TITLE_GAP}>
         <Box width={titleWidth} flexShrink={0} paddingTop={isTerminal ? 0 : 0.25}><Text dimColor>{title}</Text></Box>
         <Box flexWrap="wrap" flexShrink={1} alignItems="center" columnGap={CHOICE_GAP}>
@@ -51,6 +51,7 @@ export const registerSettings = (on: On): void => {
             </Box>
           ))}
           {note !== undefined && <Text dimColor>{note}</Text>}
+          {link !== undefined && <Link href={link.href} label={link.label} />}
         </Box>
       </Box>
     )

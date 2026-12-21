@@ -22,7 +22,7 @@ body{margin:0;background:${GROUND};color:${TEXT};overflow:hidden}
 .plain{position:relative;white-space:nowrap}
 /* As VS Code draws a button: read in the extension 2.1.353. */
 .framed{align-self:flex-start;min-height:22px;margin:2px 0;padding:1px 8px;border:1px solid #4a4a4a;border-radius:5px;background:#2a2a2a;font-weight:500}.primary{color:#fff;font-weight:600}
-.heading{font-size:1.08em;font-weight:600;line-height:1.35;color:#fff}.heading.link{color:#4daafc}
+.heading{font-size:1.08em;font-weight:600;line-height:1.35;color:#fff}.heading.link{color:#4daafc}.link{color:#4daafc}
 img{display:block;flex-shrink:0}
 .faint{color:${FAINT}}.accent{color:${ACCENT}}.good{color:#7fc98b}
 .pointer{position:absolute;left:8px;top:9px;width:1px;height:1px;overflow:visible;fill:#fff;stroke:#111;stroke-width:1.2;stroke-linejoin:round;z-index:9}

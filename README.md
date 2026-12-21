@@ -349,7 +349,7 @@ A new conversation is told once that a note is waiting, if it is younger than 7 
 
 | Group | What you can change |
 | --- | --- |
-| **General** | The language: English, Polish, German, Spanish, French, Japanese or Brazilian Portuguese. Whether to [save tokens](#-saving-tokens), what a [compaction](#-compaction) keeps, and [plain dashes](#-plain-dashes). In VS Code and the desktop app, the order of the limits among other plugins. |
+| **General** | The language: English, Polish, German, Spanish, French, Japanese or Brazilian Portuguese. Whether to [save tokens](#-saving-tokens), what a [compaction](#-compaction) keeps, and [plain dashes](#-plain-dashes). A link to this documentation. In VS Code and the desktop app, the order of the limits among other plugins. |
 | **What is shown** | Which bars, with or without amounts and the auto-compact line, the percentage used or left, the time to a reset or its hour. |
 | **Look** | Four palettes, one of them safe for colour-blind eyes, the width of the bars, full or short names, and how early the colours warn. |
 | **Alerts and advice** | Alerts for the limits and an expired cache; what to tell you while Claude works without you (never, when it waits, or when it waits or is done) and after how long a turn it is done; a call auto mode could not judge; the advice of the week, the table of projects, and the busy days and hours with the calendar; the advice on the context; the reminders of the note. |

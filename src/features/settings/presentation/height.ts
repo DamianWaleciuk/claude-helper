@@ -19,10 +19,11 @@ const USUAL_COLUMNS = 80
 export const titleWidthOf = (rows: readonly Row[]): number => Math.max(0, ...rows.map(row => textWidth(row.title)))
 
 /** Lines the buttons of a row are in, with room for every tick there can be, so that a press moves nothing. */
-const linesOf = ({ kind, choices, note }: Row, columns: number, { frame, letter }: typeof APP | typeof TERMINAL): number => {
+const linesOf = ({ kind, choices, note, link }: Row, columns: number, { frame, letter }: typeof APP | typeof TERMINAL): number => {
   const widths = choices.map((one, i) =>
     (textWidth(one.label) + (kind === 'many' || (kind === 'one' && i === 0) ? TICK : 0)) * letter + frame + (one.swatch === undefined ? 0 : SWATCH_WIDTH + CHOICE_GAP))
   if (note !== undefined) widths.push(textWidth(note) * letter)
+  if (link !== undefined) widths.push(textWidth(link.label) * letter)
   let lines = 1
   let used = 0
   for (const width of widths) {
