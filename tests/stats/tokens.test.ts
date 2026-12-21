@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { addToDay, costSince, monthsUntil, NO_TOKENS, parseDays, sumBetween, sumOfMonth } from '../../src/features/stats/domain/tokens'
+import { addToDay, costSince, dayBefore, monthsUntil, NO_TOKENS, parseDays, sumBetween, sumOfLast, sumOfMonth } from '../../src/features/stats/domain/tokens'
 import type { Days } from '../../src/features/stats/domain/tokens'
 import { costTable, monthName, monthTable, savedTable, usedTable, widthsOf } from '../../src/features/stats/presentation/table'
 import { wordsIn } from '../../src/shared/i18n'
@@ -65,4 +65,14 @@ test('the cost of days and weeks, and no part of a session twice', () => {
   const days = { '2026-02-10': { ...one, usd: 120 }, '2026-02-20': one, '2026-02-28': { ...one, usd: 2.25 } }
   expect(costTable(1.234, days, now, wordsIn('en')).rows.map(({ cells }) => cells)).toEqual([['$1.23', '-'], ['$2.25', '$0.00'], ['$2.25', '$0.50'], ['$123', '$0.00'], ['$123', '-']])
   expect([costSince(0, 1), costSince(1, 1.5), costSince(1.5, 1.5), costSince(9, 0.25)]).toEqual([1, 0.5, 0, 0.25])
+})
+
+test('days are stepped by the calendar, over a change of the clocks and the end of a year', () => {
+  // 29 March 2026 has 23 hours in Europe, 25 October has 25: each is one day.
+  expect([dayBefore('2026-03-30', 1), dayBefore('2026-03-30', 2), dayBefore('2026-10-26', 1), dayBefore('2026-01-01', 1), dayBefore('2026-03-01', 0)])
+    .toEqual(['2026-03-29', '2026-03-28', '2026-10-25', '2025-12-31', '2026-03-01'])
+  const days = { '2026-03-23': one, '2026-03-24': one, '2026-03-29': one, '2026-03-30': one }
+  expect(sumOfLast(days, '2026-03-30', 1)).toEqual(times(1))
+  expect(sumOfLast(days, '2026-03-30', 7)).toEqual(times(3))
+  expect(sumOfLast(days, '2026-03-30', 7, 7)).toEqual(times(1))
 })

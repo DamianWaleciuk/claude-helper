@@ -106,9 +106,9 @@ test('the context is first, and a passed reset drops the percentage', () => {
 test('agents: the fullest beside the session, the viewed one in its place', () => {
   const agents = [agent('a', 20), agent('b', 60), agent('done', 90, false)]
   const beside = meters({ ...INPUT, agents })[1]
-  expect([beside?.label, beside?.percent, beside?.detail]).toEqual(['Agents', 60, '×2'])
+  expect([beside?.label, beside?.short, beside?.percent, beside?.detail]).toEqual(['Agents', 'Ag', 60, '×2'])
   const viewed = meters({ ...INPUT, agents, agentId: 'done' })
-  expect([viewed[0]?.label, viewed[0]?.percent]).toEqual(['Agent', 90])
+  expect([viewed[0]?.label, viewed[0]?.short, viewed[0]?.percent]).toEqual(['Agent', 'Ag', 90])
   expect(viewed.length).toBe(2)
 })
 
@@ -217,4 +217,11 @@ test('from 80% a limit turns red little by little, and from 90% it is red', () =
   expect(grounds[0]).toBe(LOOK.palette.ok.used.ground)
   expect(grounds[5]).toBe(LOOK.palette.error.used.ground)
   expect(new Set(grounds).size).toBe(6)
+})
+
+test('the context is a share of the whole window of the model, with the line where auto-compact comes', () => {
+  // A compaction window of 600k in a model of 1M: 280k are 28% of the million, and the line stands at 58%.
+  const context = { tokens: 280_000, window: 1_000_000, percent: 28, compactAt: 580_000 }
+  const [meter] = meters({ ...INPUT, context })
+  expect([meter?.percent, meter?.detail, meter?.marker]).toEqual([28, '280k/1M', 58])
 })

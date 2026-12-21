@@ -1,10 +1,11 @@
-import { RHYTHM_DAYS } from '../constants'
+import { dayOf } from '../../../shared/time'
+import { HOURS_OF_DAY, RHYTHM_DAYS } from '../constants'
+import { isMonthKey } from './tokens'
 import type { Days } from './tokens'
 
 /** The local day, `2026-12-21`, to the cost of each of its 24 hours. */
 export type Hours = Record<string, number[]>
 
-const HOURS_OF_DAY = 24
 const DAYS_OF_WEEK = 7
 const DAY_KEY = /^\d{4}-\d\d-\d\d$/
 
@@ -13,10 +14,7 @@ const partsOf = (day: string): [number, number, number] => {
   return [year, month, date]
 }
 
-const keyOf = (date: Date): string => {
-  const two = (part: number) => String(part).padStart(2, '0')
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
-}
+const keyOf = (date: Date): string => dayOf(date.getTime())
 
 /** Adds to an hour of a day and keeps the newest `RHYTHM_DAYS` days alone: older ones are of no chart. */
 export const addToHour = (hours: Hours, day: string, hour: number, usd: number): Hours => {
@@ -98,11 +96,9 @@ export const weekendShare = (weekdays: readonly number[]): number | null => {
   return sum > 0 ? (sumOf(weekdays.slice(DAYS_OF_WEEK - 2)) / sum) * 100 : null
 }
 
-const MONTH_LENGTH = '2026-01'.length
-
 /** Whether days of a month are still kept apart, and not summed up into it. */
 export const hasDaysOf = (days: Days, month: string): boolean =>
-  Object.keys(days).some(key => key.length > MONTH_LENGTH && key.startsWith(`${month}-`))
+  Object.keys(days).some(key => !isMonthKey(key) && key.startsWith(`${month}-`))
 
 /** The weeks of a month, `2026-01`, each from Monday, with null where a day is of another month. */
 export const monthGrid = (month: string): (string | null)[][] => {

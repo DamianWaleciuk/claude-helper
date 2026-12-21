@@ -7,7 +7,7 @@ import type { PaneName } from '../../shared/panes'
 import { changeSettings, syncSettings } from '../../shared/settings/state'
 import { refreshContext } from '../context/api'
 import { askHandoff, resumeHandoff } from '../handoff/api'
-import { saveBand } from './infrastructure/band'
+import { saveBand } from '../../shared/band'
 import { registerBandOrder } from './presentation/band-order'
 
 const COMMAND = 'helper'

@@ -22,14 +22,15 @@ export const registerDashes = (on: On): void => {
   }).catch(($, e, next) => next(e))
 
   // The answer itself is put right at `turn.step`, in hooks/register.ts (plainStream).
+  // A hook here that fails must not fail the call: it goes on as Claude wrote it.
   on('tool.call', { tool: 'Write' }, async ($, e, next) =>
-    next(hasDashes(e.content) && (await isOn($)) ? { ...e, content: plainDashes(e.content) } : e))
+    next(hasDashes(e.content) && (await isOn($)) ? { ...e, content: plainDashes(e.content) } : e)).catch(($, e, next) => next(e))
   on('tool.call', { tool: 'Edit' }, async ($, e, next) =>
-    next(hasDashes(e.new_string) && (await isOn($)) ? { ...e, new_string: plainDashes(e.new_string) } : e))
+    next(hasDashes(e.new_string) && (await isOn($)) ? { ...e, new_string: plainDashes(e.new_string) } : e)).catch(($, e, next) => next(e))
   on('tool.call', { tool: 'NotebookEdit' }, async ($, e, next) =>
-    next(hasDashes(e.new_source) && (await isOn($)) ? { ...e, new_source: plainDashes(e.new_source) } : e))
+    next(hasDashes(e.new_source) && (await isOn($)) ? { ...e, new_source: plainDashes(e.new_source) } : e)).catch(($, e, next) => next(e))
   on('tool.call', { tool: 'Bash' }, async ($, e, next) =>
-    next(isAuthoring(e.command) && hasDashes(e.command) && (await isOn($)) ? { ...e, command: plainDashes(e.command) } : e))
+    next(isAuthoring(e.command) && hasDashes(e.command) && (await isOn($)) ? { ...e, command: plainDashes(e.command) } : e)).catch(($, e, next) => next(e))
   on('tool.call', { tool: 'PowerShell' }, async ($, e, next) =>
-    next(isAuthoring(e.command) && hasDashes(e.command) && (await isOn($)) ? { ...e, command: plainDashes(e.command) } : e))
+    next(isAuthoring(e.command) && hasDashes(e.command) && (await isOn($)) ? { ...e, command: plainDashes(e.command) } : e)).catch(($, e, next) => next(e))
 }

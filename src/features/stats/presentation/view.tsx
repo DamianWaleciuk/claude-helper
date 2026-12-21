@@ -7,11 +7,11 @@ import { readSettings } from '../../../shared/settings/state'
 import { PALETTES } from '../../../shared/theme/colors'
 import { dayOf } from '../../../shared/time'
 import { AGENTS_SHOWN, paceOf, readUsage, SESSION_LIMIT, WEEKLY_LIMIT } from '../../usage/api'
-import { RHYTHM_WEEKS } from '../constants'
+import { MONTH_DAYS, RHYTHM_WEEKS, WEEK_DAYS } from '../constants'
 import { adviceOf } from '../domain/advice'
 import { projectRows, projectsOfMonth } from '../domain/projects'
 import { byHour, byWeekday, firstDay, weeksUntil } from '../domain/rhythm'
-import { monthOf, monthsUntil, sumOfMonth } from '../domain/tokens'
+import { monthOf, monthsUntil, sumOfLast, sumOfMonth } from '../domain/tokens'
 import { readHours, readProjects, readSpending, readTokens } from '../infrastructure/engine'
 import { chooseMonth, readMonth } from '../infrastructure/month'
 import { chooseWeek, readWeek } from '../infrastructure/week'
@@ -21,7 +21,7 @@ import { amountLine, compactLine, paceLine } from './lines'
 import { dayText, rangeText } from './rhythm'
 import { drawRhythm } from './rhythm-view'
 import { agentsLine, spendingTable } from './spending'
-import { costTable, isFitting, monthName, monthProjectsTable, monthTable, projectsTable, savedTable, sumOfLast, usedTable } from './table'
+import { costTable, isFitting, monthName, monthProjectsTable, monthTable, projectsTable, savedTable, usedTable } from './table'
 import { drawTable } from './table-view'
 
 export const registerStatsView = (on: On): void => {
@@ -98,9 +98,9 @@ export const registerStatsView = (on: On): void => {
     const rhythm = hasRhythm ? await rhythmCard() : null
 
     const byAgents = agentsLine([
-      { label: words.today, tokens: sumOfLast(days, now, 1) },
-      { label: words.lastDays, tokens: sumOfLast(days, now, 7) },
-      { label: words.lastMonth, tokens: sumOfLast(days, now, 30) },
+      { label: words.today, tokens: sumOfLast(days, dayOf(now), 1) },
+      { label: words.lastDays, tokens: sumOfLast(days, dayOf(now), WEEK_DAYS) },
+      { label: words.lastMonth, tokens: sumOfLast(days, dayOf(now), MONTH_DAYS) },
     ], words)
     const left = [
       drawCard(parts, isTerminal, words.usedTokens, drawTable(parts, used, inside)),

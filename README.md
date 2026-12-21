@@ -3,7 +3,8 @@
 # Session Helper
 
 **Know how much is left, before it runs out.**<br>
-Context, limits and their resets, always in sight in Claude Code.
+A helper plugin for Claude Code: context, limits and their resets, always in sight.<br>
+[github.com/DamianWaleciuk/claude-helper](https://github.com/DamianWaleciuk/claude-helper)
 
 ![Plugin for Claude Code](https://img.shields.io/badge/plugin_for-Claude_Code-d97757)
 ![Terminal, desktop app and VS Code](https://img.shields.io/badge/runs_in-terminal_·_desktop_·_VS_Code-5b8def)
@@ -13,11 +14,13 @@ Context, limits and their resets, always in sight in Claude Code.
 
 ![A terminal with a row of bars under the prompt: the context fills up and turns from green to red, two agents come and go, and after the conversation is compacted the context is green again](media/terminal.gif)
 
-[Features](#-features) · [Install](#-install) · [What you see](#-what-you-see) · [Where it runs](#-where-it-runs) · [Statistics](#-statistics) · [Context](#-what-fills-the-context) · [Saving tokens](#-saving-tokens) · [Alerts](#-alerts) · [Compaction](#-compaction) · [Plain dashes](#-plain-dashes) · [Note](#-a-note-across-a-break) · [Settings](#%EF%B8%8F-settings) · [Commands](#-commands) · [Privacy](#-tokens-and-privacy) · [Development](#-development) · [License](#-license)
+[Install](#-install) · [Features](#-features) · [Questions](#-questions-it-answers) · [What you see](#-what-you-see) · [Where it runs](#-where-it-runs) · [Statistics](#-statistics) · [Context](#-what-fills-the-context) · [Saving tokens](#-saving-tokens) · [Alerts](#-alerts) · [Compaction](#-compaction) · [Plain dashes](#-plain-dashes) · [Note](#-a-note-across-a-break) · [Settings](#%EF%B8%8F-settings) · [Commands](#-commands) · [Privacy](#-tokens-and-privacy) · [Development](#-development) · [License](#-license)
 
 </div>
 
-Session Helper puts the figures you would otherwise look up in `/usage` and `/context` next to your prompt: how full the context is and when auto-compact comes, how much of the session and the week is used, and when each limit resets.
+Session Helper is a helper plugin for Claude Code (its repository is [claude-helper](https://github.com/DamianWaleciuk/claude-helper) on GitHub). It puts the figures you would otherwise look up in `/usage` and `/context` next to your prompt: how full the context is and when auto-compact comes, how much of the session and the week is used, and when each limit resets. Around that it counts your tokens and their cost, has Claude read less noise from builds and tests, and tells you when a limit runs low or Claude waits for you.
+
+It runs wherever Claude Code does: the terminal, the VS Code extension and the desktop app.
 
 ## ✨ Features
 
@@ -37,9 +40,26 @@ Session Helper puts the figures you would otherwise look up in `/usage` and `/co
 | 📝 | [**A note across a break**](#-a-note-across-a-break) | `/helper handoff` has Claude write down where the work stands, and `/helper resume` brings it into a new conversation. |
 | ⚙️ | [**Settings**](#%EF%B8%8F-settings) | Seven languages, four palettes, what is shown and what you are told. |
 
+## ❓ Questions it answers
+
+| If you ask | Session Helper |
+| --- | --- |
+| How much of my Claude Code limit is left, and when does it reset? | Shows the [session and weekly limits](#-what-you-see) with their resets beside the prompt, and [alerts you](#-alerts) before one runs out. |
+| How full is the context, and when does auto-compact start? | Shows the [context bar](#-what-you-see) with a line where auto-compact starts, and [what fills it](#-what-fills-the-context). |
+| Where do my tokens go, and what would they cost? | Counts them [by day, month and project](#-statistics), with who used them: the conversation or each agent. |
+| Will my limit last until it resets? | Tells [the pace](#-who-used-it-and-the-pace) of each limit. |
+| How can Claude Code use fewer tokens? | Leaves [passed tests and progress](#-saving-tokens) out of what Claude reads, and gives [advice of the week](#-advice-of-the-week). |
+| How do I keep my decisions through a compaction? | Asks for [a summary](#-compaction) that keeps them word for word. |
+| How do I carry the work over to a new conversation? | Writes [a note](#-a-note-across-a-break) of where it stands, for the next one. |
+| How do I stop Claude writing long dashes? | Has Claude write [the plain hyphen](#-plain-dashes) alone. |
+
 ## 📦 Install
 
-It is made and tested with Claude Code 2.1.353. The limits need a Claude subscription; the context and the statistics work without one.
+It needs Claude Code 2.1.353 or later. The limits need a Claude subscription; the context and the statistics work without one. Choose one of the three ways:
+
+### From VS Code
+
+Search for **Session Helper** in the Extensions view, or get it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=NYNCORE.session-helper). It brings Claude Code along and asks to add the plugin to it; then start a new Claude Code conversation. The Command Palette has **Session Helper: Update in Claude Code** and **Session Helper: Remove from Claude Code** too.
 
 ### From the marketplace
 
@@ -60,14 +80,20 @@ claude plugin update session-helper@session-helper       # get a new version
 claude plugin uninstall session-helper@session-helper    # remove it
 ```
 
+Claude Code can update it by itself: turn on auto-update for the marketplace in `/plugin`.
+
 </details>
 
 ### Or from a clone
+
+Get the code and point Claude Code at it:
 
 ```sh
 git clone https://github.com/DamianWaleciuk/claude-helper.git
 claude --plugin-dir ./claude-helper
 ```
+
+`git pull` brings a new version.
 
 <details>
 <summary>Use the clone in every session, VS Code included</summary>
@@ -90,7 +116,7 @@ There is nothing to set up: the bars are there when the next session starts.
 
 | Bar | What it tells |
 | --- | --- |
-| **Context** | How much of its context the conversation takes, with a red line where auto-compact starts. |
+| **Context** | How much of its context the conversation takes, with a red line where auto-compact starts. The percentage is of the whole window of the model, so 280k of 1M are 28%, whatever compaction window you set; the line shows where that one ends. Tools that count against the compaction window show more for the same context. |
 | **Agents** | While agents work: the fullest context among them, and how many there are. Where you can open an agent's conversation, in VS Code and the desktop app, you see that agent's context. |
 | **Session** | How much of the 5-hour limit is used, and the time to its reset. |
 | **Week** | The same for the weekly limit. |
@@ -401,7 +427,7 @@ npm run measure          # counts what the alerts and the advice rest on, from y
 npm run savings          # measures the saved tokens again, from public logs read with gh
 ```
 
-The code is split by feature, with clean layers inside each. The architecture, how to add a feature and how versions are made are in [CLAUDE.md](CLAUDE.md).
+The code is split by feature, with clean layers inside each: `domain` (rules, no Claude Code in it), `application` (use cases and the ports they need), `infrastructure` (the ports on Claude Code's API) and `presentation` (what is drawn). The architecture, how to add a feature and how versions are made are in [CLAUDE.md](CLAUDE.md), and what changed in each version in [CHANGELOG.md](CHANGELOG.md).
 
 ## 📄 License
 

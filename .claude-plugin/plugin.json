@@ -1,8 +1,8 @@
 {
   "name": "session-helper",
   "displayName": "Session Helper",
-  "version": "0.8.1",
-  "description": "Context, session and weekly limits with their resets, token statistics, and less noise for Claude to read, in the terminal, the desktop app and VS Code.",
+  "version": "1.0.0",
+  "description": "A helper for Claude Code: context, session and weekly limits with their resets, token statistics, and less noise for Claude to read, in the terminal, the desktop app and VS Code.",
   "author": {
     "name": "Damian Walęciuk",
     "url": "https://github.com/DamianWaleciuk"
@@ -10,11 +10,19 @@
   "homepage": "https://github.com/DamianWaleciuk/claude-helper#readme",
   "repository": "https://github.com/DamianWaleciuk/claude-helper",
   "keywords": [
+    "claude-code",
+    "helper",
     "usage",
     "limits",
+    "rate-limits",
     "context",
+    "context-window",
+    "auto-compact",
+    "tokens",
+    "cost",
     "statistics",
-    "statusline"
+    "statusline",
+    "vscode"
   ],
   "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://github.com/DamianWaleciuk/claude-helper#readme",

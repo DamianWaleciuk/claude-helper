@@ -19,12 +19,13 @@ import { registerUsage, startUsage } from '../src/features/usage'
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
-    await startSettings($)
-    await startUsage($)
-    await startStats($)
-    await startNavigation($)
-    await startAlerts($)
-    await startHandoff($)
+    // One that fails leaves the others their start, `/helper` among them.
+    await startSettings($).catch(() => undefined)
+    await startUsage($).catch(() => undefined)
+    await startStats($).catch(() => undefined)
+    await startNavigation($).catch(() => undefined)
+    await startAlerts($).catch(() => undefined)
+    await startHandoff($).catch(() => undefined)
 
     return started
   })

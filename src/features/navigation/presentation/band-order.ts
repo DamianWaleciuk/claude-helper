@@ -2,9 +2,8 @@ import type { On } from 'claude-code'
 
 import { readSettings } from '../../../shared/settings/state'
 import { placeRow } from '../domain/order'
-import { noteBand } from '../infrastructure/band'
-
-export const PLUGIN = 'session-helper'
+import { noteBand } from '../../../shared/band'
+import { PLUGIN } from '../../../shared/plugin'
 
 /** Puts our row of the band where the person wants it among those of other plugins. */
 export const registerBandOrder = (on: On): void => {

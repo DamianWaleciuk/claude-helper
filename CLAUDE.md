@@ -17,7 +17,7 @@ Talk to the owner in Polish; code, comments, commits and the README are in Engli
 ```
 hooks/register.ts        entry: registers the features and starts them
 types/index.d.ts         every value kept in $.state
-src/shared/              theme (colours), i18n, settings, time, the panes
+src/shared/              theme (colours), i18n, settings, time, the panes, the band, the store
 src/features/<feature>/
   domain/                types and rules; nothing from 'claude-code'
   application/           use cases, and the ports they need
@@ -27,8 +27,8 @@ src/features/<feature>/
 tests/<feature>/
 ```
 
-- `domain` imports no other layer, `application` only `domain`. `infrastructure` and `presentation` may import both, and `presentation` reads state through `infrastructure/state.ts`.
-- A feature may use another only through its `api.ts`, and one way: `stats` and `settings` use `usage`, `settings` uses `navigation`, `output` uses `stats`, `context` uses `usage`, `navigation` uses `context` and `handoff`, and `alerts` uses `usage` and `stats`. What two need and neither owns is in `src/shared/` (`stats` and `handoff` share `project.ts`).
+- `domain` imports no other layer, `application` only `domain`. `infrastructure` and `presentation` may import both, and `presentation` reads state through `infrastructure/`, never from `$` itself.
+- A feature may use another only through its `api.ts`, and one way: `stats` and `settings` use `usage`, `output` uses `stats`, `context` uses `usage`, `navigation` uses `context` and `handoff`, and `alerts` uses `usage` and `stats`. What two need and neither owns is in `src/shared/` (`stats` and `handoff` share `project.ts` and the loop of `store.ts`; `usage`, `settings` and `navigation` share `band.ts`; `plugin.ts` is the plugin's name). A type of another feature comes through its `api.ts` as well, with `import type`, into `domain` too.
 - Colours are only in `src/shared/theme/colors.ts`, numbers of a feature in its `constants.ts`, words only in `src/shared/i18n/words/` (a new word goes in all seven files).
 - The settings are in sentence case in every language: a tab, a title and a button begin with a capital, `labelOf` makes it so (`tests/settings/case.test.ts`). Only Claude Code's own names (`isOwnName`) stay as it writes them.
 - Leave out a layer a small feature has no use for.
@@ -66,7 +66,7 @@ The settings draw the bars on top and one group at a time under them (`settingsS
 
 The settings of Claude Code are changed only on a press, through `$.config.set` and `/autocompact` (`settings/infrastructure/claude.ts`). Try such changes with `CLAUDE_CONFIG_DIR` set to an empty folder, never on the owner's own settings. Unset `CLAUDE_CODE_PLUGIN_DIRS` there: the owner's plugins load by it, and Claude Code writes their `.claude-plugin/types/` anew with the tools of that empty folder.
 
-Where it draws: `StatusLine` (under the prompt) exists only in the terminal. In VS Code and the desktop app the limits are a row of the band over the prompt (`AbovePrompt`), ordered by an `AbovePromptList` hook and the setting `rowsBelow`. They are never a pane there: that has a cross that takes them away for good, and goes to the side of a wide window, where on the desktop it also takes the room beside the prompt in which Sidelings stands. At `session.start` no app has joined yet (`$.session.surfaces()` is empty), and a pane opened then writes an error in the conversation. A `ui.render` hook may write no state: note it and write on a tick (`navigation/infrastructure/band.ts`).
+Where it draws: `StatusLine` (under the prompt) exists only in the terminal. In VS Code and the desktop app the limits are a row of the band over the prompt (`AbovePrompt`), ordered by an `AbovePromptList` hook and the setting `rowsBelow`. They are never a pane there: that has a cross that takes them away for good, and goes to the side of a wide window, where on the desktop it also takes the room beside the prompt in which Sidelings stands. At `session.start` no app has joined yet (`$.session.surfaces()` is empty), and a pane opened then writes an error in the conversation. A `ui.render` hook may write no state: note it and write on a tick (`src/shared/band.ts`).
 
 ## Versions and commits
 
@@ -81,6 +81,7 @@ One commit on `main` is one version. Always squash first.
   ```
 - Already on `main` with several commits not pushed: `git reset --soft origin/main`, then one `git commit`. Never squash what is pushed.
 - Do not use `git commit --amend` (the hook would count the commit twice) or the squash button on GitHub (no hook runs there).
-- New feature for people to notice: after its commit, `git tag vX.Y.0`. The next commit carries `X.Y.1`. Fixes need no tag.
+- New feature for people to notice: commit it as `RELEASE=X.Y.0 git commit`, so that the commit carries `X.Y.0` itself, then `git tag vX.Y.0` on it. The next commit carries `X.Y.1`. Fixes need no tag. Write the version in `CHANGELOG.md` in the same commit.
+- The VS Code extension that installs the plugin is a repository of its own, `session-helper-vscode` beside this one; its page is built from this README (`npm run build` there). Keep the headings it looks for: `## 📦 Install`, `### From VS Code`, `## 📊 What you see`, `## 🔧 Development`, `## 📄 License` and the line of anchors.
 - Commits follow Conventional Commits with a subject of at most 50 characters, and carry no AI attribution or session links.
 - Commit, tag and push only when the owner asks. Push the tag too: `git push origin main vX.Y.0`.

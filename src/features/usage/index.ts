@@ -30,7 +30,7 @@ export const registerUsage = (on: On): void => {
     await recordMeasurement(enginePorts($), toContext(e.context), windows)
 
     return next(e)
-  })
+  }).catch(($, e, next) => next(e))
 
   registerUsageViews(on)
 }

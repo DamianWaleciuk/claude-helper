@@ -3,36 +3,38 @@ import { LANGUAGES } from '../../../shared/i18n/languages'
 import type { Language } from '../../../shared/i18n/languages'
 import { shortTokens } from '../../../shared/i18n/tokens'
 import { textWidth } from '../../../shared/text-width'
-import { DAY, dayOf } from '../../../shared/time'
+import { dayOf } from '../../../shared/time'
+import { MONTH_DAYS, WEEK_DAYS } from '../constants'
 import type { ProjectRow } from '../domain/projects'
-import { sumBetween, sumOfAll } from '../domain/tokens'
+import { sumOfAll, sumOfLast } from '../domain/tokens'
 import type { Days, Tokens } from '../domain/tokens'
 
 export type Table = { heads: readonly string[]; rows: readonly { label: string; cells: readonly string[] }[] }
 
 /** What is told of a period with nothing to compare it to. */
 const NONE = '-'
-export const sumOfLast = (days: Days, now: number, length: number, before = 0): Tokens =>
-  sumBetween(days, dayOf(now - (before + length - 1) * DAY), dayOf(now - before * DAY))
 
-export const usedTable = (session: Tokens, days: Days, now: number, words: Words): Table => ({
+export const usedTable = (session: Tokens, days: Days, now: number, words: Words): Table => {
+  const today = dayOf(now)
+  return {
   heads: [words.input, words.output, words.cache],
   rows: [
     { label: words.thisSession, tokens: session },
-    { label: words.today, tokens: sumOfLast(days, now, 1) },
-    { label: words.lastDays, tokens: sumOfLast(days, now, 7) },
-    { label: words.daysBefore, tokens: sumOfLast(days, now, 7, 7) },
-    { label: words.lastMonth, tokens: sumOfLast(days, now, 30) },
-    { label: words.monthBefore, tokens: sumOfLast(days, now, 30, 30) },
+    { label: words.today, tokens: sumOfLast(days, today, 1) },
+    { label: words.lastDays, tokens: sumOfLast(days, today, WEEK_DAYS) },
+    { label: words.daysBefore, tokens: sumOfLast(days, today, WEEK_DAYS, WEEK_DAYS) },
+    { label: words.lastMonth, tokens: sumOfLast(days, today, MONTH_DAYS) },
+    { label: words.monthBefore, tokens: sumOfLast(days, today, MONTH_DAYS, MONTH_DAYS) },
     { label: words.allTime, tokens: sumOfAll(days) },
   ].map(({ label, tokens: { input, output, cache } }) => ({ label, cells: [input, output, cache].map(shortTokens) })),
-})
+  }
+}
 
 /** Every period beside the one as long right before it. */
 const besideBefore = (days: Days, now: number, words: Words, tell: (tokens: Tokens) => string) =>
-  ([[words.today, 1], [words.lastDays, 7], [words.lastMonth, 30]] as const).map(([label, length]) => ({
+  ([[words.today, 1], [words.lastDays, WEEK_DAYS], [words.lastMonth, MONTH_DAYS]] as const).map(([label, length]) => ({
     label,
-    cells: [sumOfLast(days, now, length), sumOfLast(days, now, length, length)].map(tell),
+    cells: [sumOfLast(days, dayOf(now), length), sumOfLast(days, dayOf(now), length, length)].map(tell),
   }))
 
 export const savedTable = (session: Tokens, days: Days, now: number, words: Words): Table => ({

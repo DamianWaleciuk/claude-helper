@@ -3,13 +3,12 @@ import type { Language } from '../../../shared/i18n/languages'
 import { textWidth } from '../../../shared/text-width'
 import { FAINT, toneAt } from '../../../shared/theme/colors'
 import type { Palette } from '../../../shared/theme/colors'
-import { BUSIEST_HOURS } from '../constants'
+import { BUSIEST_HOURS, HOURS_OF_DAY } from '../constants'
 import { busiest } from '../domain/rhythm'
 
 /** Columns of a chart. In the terminal each is `cells` wide with `gap` after it; a label stands under the start of its column. */
 export type Columns = { values: readonly number[]; labels: readonly (string | null)[]; cells: number; gap: number }
 
-const HOURS_OF_DAY = 24
 /** The letters of a day's name under its column. */
 const NAME_LENGTH = 3
 /** A Monday, from which the names of the days are asked for. */

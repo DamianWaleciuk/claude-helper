@@ -1,6 +1,6 @@
 import { ADVICE_DAYS, AGENTS_FROM_SHARE, GREW_FROM, PROJECT_FROM_SHARE, REBUILT_FROM_SHARE } from '../constants'
 import type { Projects } from './projects'
-import { sumBetween } from './tokens'
+import { dayBefore, isMonthKey, sumBetween } from './tokens'
 import type { Days } from './tokens'
 
 export type Advice =
@@ -10,12 +10,10 @@ export type Advice =
   | { kind: 'grew'; percent: number }
   | { kind: 'trimmingOff' }
 
-const dayBefore = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10)
-
 /** The one thing that would save most this week, or null: none is better than a forced one. */
 export const adviceOf = (days: Days, projects: Projects, today: string, isTrimming: boolean): Advice | null => {
   // A month kept together is older than any day kept apart.
-  if (!Object.keys(days).some(key => key.length <= '2026-01'.length || key <= dayBefore(today, ADVICE_DAYS))) return null
+  if (!Object.keys(days).some(key => isMonthKey(key) || key <= dayBefore(today, ADVICE_DAYS))) return null
   const week = sumBetween(days, dayBefore(today, ADVICE_DAYS - 1), today)
   if (!(week.usd > 0)) return null
   const before = sumBetween(days, dayBefore(today, 2 * ADVICE_DAYS - 1), dayBefore(today, ADVICE_DAYS))

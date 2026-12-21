@@ -50,6 +50,9 @@ const shortLimits = ({ session, weekly }: Words): { session: string; weekly: str
   return { session: session.slice(0, letters), weekly: weekly.slice(0, letters) }
 }
 
+/** The first two letters of the agents' name, as the limits have theirs. */
+const shortAgents = ({ agents }: Words): string => agents.slice(0, 2)
+
 /** The context first, then the limits, and the time of the session last. */
 export const meters = ({ limits, context, agents, models, now, elapsed, settings, words, agentId }: MetersInput): Meter[] => {
   const out: Meter[] = []
@@ -68,14 +71,14 @@ export const meters = ({ limits, context, agents, models, now, elapsed, settings
 
   const viewed = agents.find(agent => agent.id === agentId)
   if (isShown('context')) {
-    if (viewed) out.push(contextMeter(words.agent, 'ag', viewed.context, amount(viewed.context)))
+    if (viewed) out.push(contextMeter(words.agent, shortAgents(words), viewed.context, amount(viewed.context)))
     else if (context) out.push(contextMeter(words.context, 'CTX', context, amount(context)))
   }
   if (isShown('agents') && !viewed) {
     const active = agents.filter(agent => agent.isActive)
     const top = fullest(active)
     // The fullest of them, and how many there are.
-    if (top) out.push(contextMeter(words.agents, 'ag', top.context, `×${active.length}`))
+    if (top) out.push(contextMeter(words.agents, shortAgents(words), top.context, `×${active.length}`))
   }
 
   const limitMeter = (label: string, short: string, w: Omit<LimitWindow, 'kind'>): Meter => {

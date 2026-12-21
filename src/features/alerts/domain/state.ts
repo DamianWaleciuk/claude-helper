@@ -1,6 +1,5 @@
-import type { SessionState } from 'claude-code'
-
-export type Doing = { status: 'busy' | 'waiting' | 'idle'; waitingFor?: SessionState['waitingFor'] }
+/** What Claude does, and what it waits for, as Claude Code names it. */
+export type Doing = { status: 'busy' | 'waiting' | 'idle'; waitingFor?: string }
 /** What was heard last, and since when it was busy; null before anything was heard. */
 export type Heard = { status: Doing['status']; busySince: number | null } | null
 export type StateNews = { kind: 'send'; what: 'permission' | 'answer' | 'done' } | { kind: 'cancel' } | null

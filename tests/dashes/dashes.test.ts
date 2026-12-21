@@ -12,7 +12,7 @@ test('every dash but the plain one becomes the plain one', () => {
 })
 
 test('only commands that write text where it stays are put right', () => {
-  for (const command of ['git commit -m "x"', 'git add . && git commit -F -', 'git tag -a v1 -m "x"', 'gh pr create --title x', 'gh issue comment 3 -b x'])
+  for (const command of ['git commit -m "x"', 'git -C ../other commit -m "x"', 'git -c user.name=x commit -m "x"', 'git add . && git commit -F -', 'git tag -a v1 -m "x"', 'gh pr create --title x', 'gh issue comment 3 -b x'])
     expect([command, isAuthoring(command)]).toEqual([command, true])
   for (const command of [`grep -rn "${EM}" src`, 'git log', 'git diff', `echo "${EM}"`, 'gh pr view 3'])
     expect([command, isAuthoring(command)]).toEqual([command, false])

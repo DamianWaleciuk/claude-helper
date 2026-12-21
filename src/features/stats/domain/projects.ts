@@ -1,6 +1,6 @@
 import type { Project } from '../../../shared/project'
-import { PROJECT_KEPT_MONTHS, PROJECTS_SHOWN } from '../constants'
-import { addToDay, monthOf, parseDays, sumBetween, sumOfMonth } from './tokens'
+import { MONTH_DAYS, PROJECT_KEPT_MONTHS, PROJECTS_SHOWN, WEEK_DAYS } from '../constants'
+import { addToDay, monthOf, parseDays, sumOfLast, sumOfMonth } from './tokens'
 import type { Days, Tokens } from './tokens'
 
 export type Projects = Record<string, { name: string; days: Days }>
@@ -40,18 +40,16 @@ export const parseProjects = (saved: unknown): Projects => {
 /** `rest` is the sum of those not shown, null where all are. `share` is of the 30 days' cost, 0 to 100. */
 export type ProjectRow = { name: string; today: number; week: number; month: number; share: number }
 
-const dayBefore = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10)
-
 const percent = (part: number, whole: number): number => (whole > 0 ? (part / whole) * 100 : 0)
 
 export const projectRows = (projects: Projects, today: string): { rows: ProjectRow[]; rest: ProjectRow | null } => {
-  const costOf = (days: Days, length: number): number => sumBetween(days, dayBefore(today, length - 1), today).usd
+  const costOf = (days: Days, length: number): number => sumOfLast(days, today, length).usd
   const all = Object.values(projects)
     .filter(({ days }) => {
-      const { input, output, cache, usd } = sumBetween(days, dayBefore(today, 29), today)
+      const { input, output, cache, usd } = sumOfLast(days, today, MONTH_DAYS)
       return input + output + cache + usd > 0
     })
-    .map(({ name, days }) => ({ name, today: costOf(days, 1), week: costOf(days, 7), month: costOf(days, 30) }))
+    .map(({ name, days }) => ({ name, today: costOf(days, 1), week: costOf(days, WEEK_DAYS), month: costOf(days, MONTH_DAYS) }))
     .sort((a, b) => b.month - a.month || a.name.localeCompare(b.name))
   const total = all.reduce((sum, one) => sum + one.month, 0)
   const rows = all.map(one => ({ ...one, share: percent(one.month, total) }))
