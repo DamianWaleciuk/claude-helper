@@ -114,10 +114,10 @@ export const busiestDayText = (weekdays: readonly number[], language: Language):
   return day && `${nameOfDay(language, day.from, 'long')} ${percentText(day.share)}`
 }
 
-/** `20–23 31%`, over midnight `23–2`; null with nothing counted. */
+/** `20-23 31%`, over midnight `23-2`; null with nothing counted. */
 export const busiestHoursText = (hours: readonly number[]): string | null => {
   const stretch = busiest(hours, BUSIEST_HOURS)
-  return stretch && `${stretch.from}–${(stretch.from + BUSIEST_HOURS) % HOURS_OF_DAY} ${percentText(stretch.share)}`
+  return stretch && `${stretch.from}-${(stretch.from + BUSIEST_HOURS) % HOURS_OF_DAY} ${percentText(stretch.share)}`
 }
 
 const dateOf = (day: string): Date => {
@@ -129,6 +129,6 @@ const dayAndMonth = (language: Language) => new Intl.DateTimeFormat(LANGUAGES[la
 /** `10 Jan` in the language chosen. */
 export const dayText = (day: string, language: Language): string => dayAndMonth(language).format(dateOf(day))
 
-/** `5–11 Jan`, or `29 Dec – 4 Jan`, in the language chosen. */
+/** `5-11 Jan`, or `29 Dec - 4 Jan`, in the language chosen. */
 export const rangeText = (first: string, last: string, language: Language): string =>
-  dayAndMonth(language).formatRange(dateOf(first), dateOf(last)).replace(/[\u2009\u202f]/g, ' ')
+  dayAndMonth(language).formatRange(dateOf(first), dateOf(last)).replace(/[\u2009\u202f]/g, ' ').replace(/[\u2010-\u2015\u2212]/g, '-')

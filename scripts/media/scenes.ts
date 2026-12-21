@@ -9,7 +9,7 @@ import { MINUTE } from '../../src/shared/time'
 import { drawAnsi, drawApp } from './elements'
 import type { Pointer } from './elements'
 import { openHost } from './host'
-import type { Figures, Host } from './host'
+import type { Figures, Host, Node } from './host'
 import { CHAR } from './style'
 
 export type Scene = {
@@ -174,16 +174,46 @@ const context = async (): Promise<Scene> => {
   }
 }
 
-/** The statistics whole, at their widest: the tables, the busy days and hours, and the calendar of the month. */
-const stats = async (): Promise<Scene> => {
+/** The cards of the statistics, in the order they are drawn: tokens, who used them, context, pace; busy times, saved, month, cost. */
+const cardsOf = (node: unknown): Node[] => {
+  if (Array.isArray(node)) return node.flatMap(cardsOf)
+  if (typeof node !== 'object' || node === null) return []
+  const { props, children } = node as Node
+  return props['borderStyle'] === 'round' ? [node as Node] : cardsOf(children)
+}
+const CARDS = { used: 0, spending: 1, context: 2, pace: 3, busy: 4, saved: 5, month: 6, cost: 7 } as const
+const SHELF = { gap: 14, edge: 14 }
+
+/** A part of the statistics for the README: some of their cards, in columns of a width each, as the wide pane draws them. */
+const shelf = (path: string, height: number, widths: readonly number[], pick: (host: Host, cards: () => Promise<string[]>) => Promise<string[][]>) => async (): Promise<Scene> => {
   const host = await openHost('vscode', { ...BUSY, tokens: 118_000 })
   await host.command('stats')
+  const tree = () => host.draw('Pane', pane(130), 'stats')
+  const columns = await pick(host, async () => cardsOf(await tree()).map(card => drawApp(card)))
+  const width = widths.reduce((sum, one) => sum + one, 0) + (widths.length - 1) * SHELF.gap + 2 * SHELF.edge
+  const page = columns.map((cards, at) => `<div style="width:${widths[at]}px;flex-shrink:0;display:flex;flex-direction:column;gap:${SHELF.gap}px">${cards.join('')}</div>`).join('')
   return {
-    path: 'media/stats.png', width: 1040, height: STATS_HEIGHT, lengthMs: 0,
-    draw: async () => `<div class="panel" style="height:${STATS_HEIGHT}px;padding-top:14px">${framed('Statistics', drawApp(await host.draw('Pane', pane(130), 'stats')))}</div>`,
+    path, width, height, lengthMs: 0,
+    draw: async () => `<div class="panel" style="height:${height}px;flex-direction:row;align-items:flex-start;gap:${SHELF.gap}px;padding:${SHELF.edge}px;box-sizing:border-box">${page}</div>`,
   }
 }
-const STATS_HEIGHT = 1070
+
+const at = (cards: readonly string[], name: keyof typeof CARDS) => cards[CARDS[name]] ?? ''
+const statsTokens = shelf('media/stats-tokens.png', 238, [420, 380, 380], async (_, cards) => {
+  const all = await cards()
+  return [[at(all, 'used')], [at(all, 'saved')], [at(all, 'cost')]]
+})
+const statsSpending = shelf('media/stats-spending.png', 220, [560, 420], async (_, cards) => {
+  const all = await cards()
+  return [[at(all, 'spending')], [at(all, 'pace'), at(all, 'context')]]
+})
+/** All the weeks together, and beside them one week alone: two steps back, as this week has only begun. */
+const statsBusy = shelf('media/stats-busy.png', 256, [320, 320], async (host, cards) => {
+  const together = at(await cards(), 'busy')
+  for (const _ of [1, 2]) await host.press(await host.draw('Pane', pane(130), 'stats'), 'week-before')
+  return [[together], [at(await cards(), 'busy')]]
+})
+const statsMonth = shelf('media/stats-month.png', 329, [320], async (_, cards) => [[at(await cards(), 'month')]])
 
 /** The group of the settings for alerts and advice. */
 const alerts = async (): Promise<Scene> => {
@@ -258,4 +288,4 @@ const social = async (): Promise<Scene> => {
   }
 }
 
-export const SCENES: Readonly<Record<string, () => Promise<Scene>>> = { terminal, panel, desktop, settings, context, stats, alerts, neighbours, bars, icon, social }
+export const SCENES: Readonly<Record<string, () => Promise<Scene>>> = { terminal, panel, desktop, settings, context, 'stats-tokens': statsTokens, 'stats-spending': statsSpending, 'stats-busy': statsBusy, 'stats-month': statsMonth, alerts, neighbours, bars, icon, social }

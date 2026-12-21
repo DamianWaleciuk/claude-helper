@@ -103,6 +103,8 @@ export const pl: Words = {
   spendingNote: 'Udziały w szacowanym koszcie, odkąd działa wtyczka. Cache od nowa: wygasł, więc tokeny zapisano ponownie.',
   whenCompacting: 'Przy streszczaniu',
   keeping: 'zachowaj moje polecenia i decyzje słowo w słowo',
+  writing: 'Pisanie',
+  plainDashes: 'Claude pisze tylko zwykły myślnik -',
   alerts: 'Powiadomienia',
   limitAlerts: 'limity',
   cacheAlert: 'wygasły cache',

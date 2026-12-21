@@ -103,6 +103,8 @@ export const fr: Words = {
   spendingNote: 'Parts du coût estimé depuis que le plugin tourne. Cache refait : il avait expiré, les tokens ont été réécrits.',
   whenCompacting: 'Au compactage',
   keeping: 'garder mes consignes et décisions mot pour mot',
+  writing: 'Écriture',
+  plainDashes: 'Claude n’écrit que le tiret simple -',
   alerts: 'Alertes',
   limitAlerts: 'limites',
   cacheAlert: 'cache expiré',

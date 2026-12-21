@@ -64,7 +64,7 @@ export const meters = ({ limits, context, agents, models, now, elapsed, settings
     marker: c.compactAt === null || !settings.hasCompactLine ? null : percentOf(c.compactAt, c.window),
     detail: settings.hasDetails ? detail : '',
   })
-  const amount = (c: Context) => `${c.tokens === null ? '–' : shortTokens(c.tokens)}/${shortTokens(c.window)}`
+  const amount = (c: Context) => `${c.tokens === null ? '-' : shortTokens(c.tokens)}/${shortTokens(c.window)}`
 
   const viewed = agents.find(agent => agent.id === agentId)
   if (isShown('context')) {

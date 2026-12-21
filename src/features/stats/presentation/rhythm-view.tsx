@@ -28,7 +28,7 @@ const GAP = 2
 /** About the pixels of a character in the apps. */
 const CELL = 7
 /** What is told of days with nothing counted. */
-const NONE = '–'
+const NONE = '-'
 
 /** The days of the week and the hours of the day by their cost, under a title that steps from week to week. */
 export function drawRhythm(parts: Parts, isTerminal: boolean, inside: number, title: RenderChildren, { weekdays, hours, note, palette, language }: Rhythm, words: Words): RenderElement {

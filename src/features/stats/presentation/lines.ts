@@ -5,7 +5,7 @@ import type { Context, Pace } from '../../usage/api'
 
 /** `45k / 200k` */
 export const amountLine = ({ tokens, window }: Context): string =>
-  `${tokens === null ? '–' : shortTokens(tokens)} / ${shortTokens(window)}`
+  `${tokens === null ? '-' : shortTokens(tokens)} / ${shortTokens(window)}`
 
 /** `Auto-compact at 84% · 167k (122k left)` */
 export const compactLine = ({ tokens, window, compactAt }: Context, words: Words): string => {

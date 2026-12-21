@@ -103,6 +103,8 @@ export const es: Words = {
   spendingNote: 'Partes del coste estimado desde que funciona el plugin. Caché rehecha: había caducado y los tokens se escribieron de nuevo.',
   whenCompacting: 'Al compactar',
   keeping: 'conservar mis instrucciones y decisiones palabra por palabra',
+  writing: 'Escritura',
+  plainDashes: 'Claude escribe solo el guion simple -',
   alerts: 'Avisos',
   limitAlerts: 'límites',
   cacheAlert: 'caché caducada',

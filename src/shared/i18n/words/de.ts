@@ -103,6 +103,8 @@ export const de: Words = {
   spendingNote: 'Anteile an den geschätzten Kosten, seit das Plugin läuft. Cache erneuert: Er war abgelaufen, die Tokens wurden neu geschrieben.',
   whenCompacting: 'Beim Komprimieren',
   keeping: 'meine Anweisungen und Entscheidungen wörtlich behalten',
+  writing: 'Schreiben',
+  plainDashes: 'Claude schreibt nur den einfachen Bindestrich -',
   alerts: 'Hinweise',
   limitAlerts: 'Limits',
   cacheAlert: 'abgelaufener Cache',

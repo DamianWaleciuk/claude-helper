@@ -13,11 +13,29 @@ Context, limits and their resets, always in sight in Claude Code.
 
 ![A terminal with a row of bars under the prompt: the context fills up and turns from green to red, two agents come and go, and after the conversation is compacted the context is green again](media/terminal.gif)
 
-[Install](#-install) · [What you see](#-what-you-see) · [Where it runs](#-where-it-runs) · [Statistics](#-statistics) · [Context](#-what-fills-the-context) · [Saving tokens](#-saving-tokens) · [Alerts](#-alerts) · [Compaction](#-compaction) · [Note](#-a-note-across-a-break) · [Settings](#%EF%B8%8F-settings) · [Commands](#-commands) · [Privacy](#-tokens-and-privacy) · [Development](#-development) · [License](#-license)
+[Features](#-features) · [Install](#-install) · [What you see](#-what-you-see) · [Where it runs](#-where-it-runs) · [Statistics](#-statistics) · [Context](#-what-fills-the-context) · [Saving tokens](#-saving-tokens) · [Alerts](#-alerts) · [Compaction](#-compaction) · [Plain dashes](#-plain-dashes) · [Note](#-a-note-across-a-break) · [Settings](#%EF%B8%8F-settings) · [Commands](#-commands) · [Privacy](#-tokens-and-privacy) · [Development](#-development) · [License](#-license)
 
 </div>
 
 Session Helper puts the figures you would otherwise look up in `/usage` and `/context` next to your prompt: how full the context is and when auto-compact comes, how much of the session and the week is used, and when each limit resets.
+
+## ✨ Features
+
+| | Feature | What it does |
+| --- | --- | --- |
+| 📊 | [**Bars by the prompt**](#-what-you-see) | The context with the line where auto-compact starts, the agents at work, the session and weekly limits and the limit of a model, each with its reset. They turn from green to red as they fill. |
+| 📈 | [**Statistics**](#-statistics) | Tokens used and saved and their estimated cost: this session, today, 7 and 30 days, by month and for all time. Who used them, and whether each limit lasts until its reset. |
+| ⏰ | [**Busy days and hours**](#-busy-days-and-hours) | Charts of the days of the week and the hours of the day by what they cost, week by week or 8 weeks together. |
+| 🗓️ | [**Calendar of the month**](#%EF%B8%8F-the-month-and-its-calendar) | Each day shaded by what it cost, month after month. |
+| 💡 | [**Advice of the week**](#-advice-of-the-week) | The one thing that would save the most this week. |
+| 📁 | [**Projects**](#-projects) | What each project you work in cost. |
+| 🧩 | [**What fills the context**](#-what-fills-the-context) | The parts of the context as shares of the window, the largest single things, and advice on what to drop. |
+| ✂️ | [**Saving tokens**](#-saving-tokens) | Passed tests and progress are left out of what Claude reads from builds, tests and installs. |
+| 🔔 | [**Alerts**](#-alerts) | A limit that runs low or resets, an expired cache, Claude waiting for you or done, a call auto mode could not judge. |
+| 🧷 | [**Compaction**](#-compaction) | Asks for a summary that keeps what you told Claude word for word, the decisions with their reasons, and exact names and figures. |
+| ➖ | [**Plain dashes**](#-plain-dashes) | Claude writes the plain `-` alone: in answers, code, files and commits, never a long dash. |
+| 📝 | [**A note across a break**](#-a-note-across-a-break) | `/helper handoff` has Claude write down where the work stands, and `/helper resume` brings it into a new conversation. |
+| ⚙️ | [**Settings**](#%EF%B8%8F-settings) | Seven languages, four palettes, what is shown and what you are told. |
 
 ## 📦 Install
 
@@ -125,40 +143,64 @@ The same bars right above the message box of a local session in the Code tab, wi
 
 ## 📈 Statistics
 
-`/helper stats` answers the questions behind the percentages.
+`/helper stats` opens one pane that answers the questions behind the percentages. Each part of it is below.
 
-<div align="center">
-
-<img src="media/stats.png" width="860" alt="The statistics: tables of the tokens used and saved with a row for all time, who used them, the pace of the limits, two charts of the busy days of the week and hours of the day, and the month as a calendar with each day shaded by its cost">
-
-</div>
-
-| Question | What you get |
+| Question | Where it is answered |
 | --- | --- |
-| 🔮 **Will it last?** | A forecast for each limit: whether it lasts until the reset or when it runs out, if you go on as you have since it began. |
-| 🗜️ **How long until auto-compact?** | The tokens left until then. |
-| 🔢 **Where do the tokens go?** | Input, output and cache for this session, today, the last 7 and 30 days and as many days before them, and for **all time**. |
-| 🤖 **What used it up?** | The share of the conversation and of each agent, with its model, and how often a cache that had expired was written anew. The share of all agents today, in 7 and in 30 days. |
-| ⏰ **When do you work the most?** | [The busy days and hours](#-busy-days-and-hours): the days of the week and the hours of the day, week by week or 8 weeks together. |
-| 🗓️ **Which month took the most?** | A whole month beside the month before it, and [the month as a calendar](#%EF%B8%8F-the-month-and-its-calendar); ◀ and ▶ go from one month to another. |
-| ✂️ **How much was saved?** | The tokens Claude was spared by [leaving out passed tests and progress](#-saving-tokens), at about 4 characters a token: today, in 7 and in 30 days, each beside the same time before, by month and for all time. |
-| 💵 **What would it cost?** | An estimate at API prices for the session, today, 7 and 30 days, each beside the same time before, by month and for all time. On a subscription it is not a bill. |
+| 🔢 **Where do the tokens go, and what would they cost?** | [Tokens, savings and cost](#-tokens-savings-and-cost) |
+| 🤖 **What used it up? Will it last?** | [Who used it, and the pace](#-who-used-it-and-the-pace) |
+| ⏰ **When do you work the most?** | [Busy days and hours](#-busy-days-and-hours) |
+| 🗓️ **Which month took the most, and which days of it?** | [The month and its calendar](#%EF%B8%8F-the-month-and-its-calendar) |
+| 💡 **What would save the most?** | [Advice of the week](#-advice-of-the-week) |
+| 📁 **Which project cost what?** | [Projects](#-projects) |
 
 > [!NOTE]
 > Tokens and cost are counted from the day you install the plugin, so earlier months are not there. **All time** is everything since that day: nothing of it is forgotten.
+
+### 🔢 Tokens, savings and cost
+
+<div align="center">
+
+<img src="media/stats-tokens.png" width="860" alt="Three tables: the tokens used as input, output and from the cache; the tokens saved now and before; and the plan with the estimated cost. Each has rows for this session, today, 7 days, 30 days and all time">
+
+</div>
+
+| Table | What it tells |
+| --- | --- |
+| **Used tokens** | Input, output and cache for this session, today, the last 7 and 30 days, as many days before them, and all time. |
+| **Saved tokens** | What Claude was spared by [leaving out passed tests and progress](#-saving-tokens), at about 4 characters a token, each beside the same time before. |
+| **Plan and cost** | Your plan, and an estimate at API prices, each beside the same time before. On a subscription it is not a bill. |
+
+### 🤖 Who used it, and the pace
+
+<div align="center">
+
+<img src="media/stats-spending.png" width="760" alt="Three cards: the share of the conversation and of two agents with their models and how often a cache was rebuilt; the pace of the session and weekly limits; and the context with the tokens left to auto-compact">
+
+</div>
+
+| Card | What it tells |
+| --- | --- |
+| **What used it up** | The share of the conversation and of each agent, with its model, and how often a cache that had expired was written anew. The share of all agents today, in 7 and in 30 days. |
+| **At this pace** | A forecast for each limit: whether it lasts until the reset or when it runs out, if you go on as you have since it began. |
+| **Context** | How full it is, and the tokens left until auto-compact. |
 
 The shares go by the estimated cost, as Claude Code does not tell how much of a limit an agent took. An agent's cache lasts 5 minutes: one that waits longer, for a build or for another agent, pays for its whole context again.
 
 ### ⏰ Busy days and hours
 
-Two charts tell when you spend the most with Claude:
+<div align="center">
+
+<img src="media/stats-busy.png" width="680" alt="The busy times twice: 8 weeks together, with Saturday and the hours from 20 to 23 the busiest, and beside it one week alone">
+
+</div>
 
 | Chart | What it shows |
 | --- | --- |
 | **Days of the week** | Seven columns, Monday first. |
 | **Hours of the day** | Twenty-four columns, 0 to 23, in your own time zone. |
 
-Under them is one line with the busiest day, the busiest 3 hours in a row and the share of the weekend, for example `Most: Saturday 25% · 20–23 32% · Weekend 39%`.
+Under them is one line with the busiest day, the busiest 3 hours in a row and the share of the weekend, for example `Most: Saturday 25% · 20-23 32% · Weekend 39%`.
 
 - **◀ and ▶** step through the weeks. The card opens on the last **8 weeks** together; a step back is this week alone, from Monday to Sunday, then each of the 7 before it.
 - **It goes by the estimated cost, not by time.** An hour in which Claude did much weighs more than one of small talk.
@@ -168,9 +210,16 @@ Under them is one line with the busiest day, the busiest 3 hours in a row and th
 
 ### 🗓️ The month and its calendar
 
-The month view has the tokens, what was saved and the cost of a whole month beside the month before it. Under the table the month is a calendar: each day is as deep in colour as it cost beside the heaviest day of that month, in the colours you chose for the bars. A day with nothing counted keeps the palest shade.
+<div align="center">
 
-The calendar is there for the months whose days are still kept apart, which are the last 62 days. An older month is one sum, and says so in its place.
+<img src="media/stats-month.png" width="360" alt="January 2026: input, output, cache, saved tokens and cost of the whole month beside the month before, and under them a calendar whose days are the deeper green the more they cost">
+
+</div>
+
+- **◀ and ▶** go from one month to another, back to the first one counted.
+- **The table** has the tokens, what was saved and the cost of the whole month, beside the month before it.
+- **The calendar** shades each day by what it cost beside the heaviest day of that month, in the colours you chose for the bars. A day with nothing counted keeps the palest shade.
+- **Older months** are one sum: the calendar is there for the months whose days are still kept apart, which are the last 62 days, and says so where they are not.
 
 ### 💡 Advice of the week
 
@@ -266,6 +315,16 @@ When Claude Code compacts the conversation, by itself or on `/compact`, Session 
 
 **What it changes.** Most summaries are good without it. Now and then one shortens a long list of decisions to a few examples, and the rest is gone. In a test with a made-up conversation of 80 decisions, compacted twice, that happened in 1 of 8 tries without the request and in none of 8 with it. This is a small test, with Claude Haiku only, so take it as a sign and not as proof. The summaries were about 1,300 tokens longer.
 
+## ➖ Plain dashes
+
+Claude likes the long dash, and text full of it reads as written by a machine. Session Helper has Claude write the plain hyphen `-` alone, in three ways:
+
+- **It is told so.** One rule at the end of the system prompt, about 60 tokens, which stay in the prompt cache.
+- **Its answer is put right as it streams.** Every other dash (em, en, the Unicode hyphens, the minus) becomes `-` before you see it, and so in the transcript too.
+- **What it writes is put right.** The text of `Write`, of `Edit` and of `NotebookEdit`, and the commands that leave text behind: `git commit`, `git tag`, `gh pr`, `gh issue` and `gh release`. The text an edit looks for is left as it is, or it would not be found in the file, and any other command keeps its dashes, as a search for one needs them.
+
+Dashes already in your files stay until Claude writes that text again. One click in the settings turns it off.
+
 ## 📝 A note across a break
 
 A long break costs you the cache, not the conversation: the next message pays for the whole context again. Often it is better to start a new conversation, and then Claude knows nothing of the work. The note carries it over.
@@ -290,7 +349,7 @@ A new conversation is told once that a note is waiting, if it is younger than 7 
 
 | Group | What you can change |
 | --- | --- |
-| **General** | The language: English, Polish, German, Spanish, French, Japanese or Brazilian Portuguese. Whether to [save tokens](#-saving-tokens), and what a [compaction](#-compaction) keeps. In VS Code and the desktop app, the order of the limits among other plugins. |
+| **General** | The language: English, Polish, German, Spanish, French, Japanese or Brazilian Portuguese. Whether to [save tokens](#-saving-tokens), what a [compaction](#-compaction) keeps, and [plain dashes](#-plain-dashes). In VS Code and the desktop app, the order of the limits among other plugins. |
 | **What is shown** | Which bars, with or without amounts and the auto-compact line, the percentage used or left, the time to a reset or its hour. |
 | **Look** | Four palettes, one of them safe for colour-blind eyes, the width of the bars, full or short names, and how early the colours warn. |
 | **Alerts and advice** | Alerts for the limits and an expired cache; what to tell you while Claude works without you (never, when it waits, or when it waits or is done) and after how long a turn it is done; a call auto mode could not judge; the advice of the week, the table of projects, and the busy days and hours with the calendar; the advice on the context; the reminders of the note. |
@@ -324,7 +383,7 @@ The two rows about Claude working without you are not in the terminal, which tel
 
 | | What happens |
 | --- | --- |
-| **Tokens** | No model runs for this plugin. Only the request it adds to a [compaction](#-compaction) takes some: about 200 tokens, and a summary that is longer by some 1,300. `/helper handoff` costs one turn, as it asks Claude for the note. |
+| **Tokens** | No model runs for this plugin. Only the request it adds to a [compaction](#-compaction) takes some: about 200 tokens, and a summary that is longer by some 1,300. The rule of [plain dashes](#-plain-dashes) adds about 60 to the system prompt. `/helper handoff` costs one turn, as it asks Claude for the note. |
 | **Where the figures come from** | Claude Code itself. Every 5 minutes, once for all your windows, the plugin runs `claude -p /usage` in the background, which asks Anthropic for your limits, and `claude auth status`, which names your plan. |
 | **Your login** | The plugin never reads your login token. The answer about your account also holds your e-mail address; only the name of the plan is kept. |
 | **Stored** | On your computer only, in `~/.claude/plugins/store/`: the limits, the plan, tokens and cost by day and month, the cost by hour of the last 8 weeks, the resets you were told of, the projects you work in (their paths, for the table and the note) and your settings. Never prompts, answers or names of files. The names of agents are kept only in the session. |

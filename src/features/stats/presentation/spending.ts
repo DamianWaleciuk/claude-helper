@@ -6,7 +6,7 @@ import type { Part, Spending } from '../domain/spending'
 import type { Tokens } from '../domain/tokens'
 import type { Table } from './table'
 
-const NONE = '–'
+const NONE = '-'
 const LABEL_MIN = 12
 const LABEL_MAX = 36
 /** What a column of figures takes at least, and the gap after the names. */

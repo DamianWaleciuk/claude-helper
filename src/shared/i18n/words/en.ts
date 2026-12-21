@@ -101,6 +101,8 @@ export const en = {
   spendingNote: 'Shares of the estimated cost since the plugin began. Cache rebuilt: it had expired, so the tokens were written again.',
   whenCompacting: 'When compacting',
   keeping: 'keep my instructions and decisions word for word',
+  writing: 'Writing',
+  plainDashes: 'Claude writes only the plain hyphen -',
   alerts: 'Alerts',
   limitAlerts: 'limits',
   cacheAlert: 'expired cache',

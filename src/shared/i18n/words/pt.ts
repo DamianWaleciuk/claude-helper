@@ -103,6 +103,8 @@ export const pt: Words = {
   spendingNote: 'Partes do custo estimado desde que o plugin começou. Cache refeito: tinha expirado, e os tokens foram gravados de novo.',
   whenCompacting: 'Ao compactar',
   keeping: 'manter minhas instruções e decisões palavra por palavra',
+  writing: 'Escrita',
+  plainDashes: 'Claude escreve só o hífen simples -',
   alerts: 'Avisos',
   limitAlerts: 'limites',
   cacheAlert: 'cache expirado',

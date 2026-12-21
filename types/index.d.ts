@@ -22,6 +22,8 @@ export type HelperSettings = {
   isTrimming: boolean
   /** A compaction is told to keep instructions and decisions word for word. */
   isKeeping: boolean
+  /** Claude writes the plain hyphen alone, and every other dash it writes is put right. */
+  isPlainDashes: boolean
   /** Tells when a limit is about to run out, and when one that was nearly used up is reset. */
   hasLimitAlerts: boolean
   /** Tells, as the person begins to type, that the prompt cache expired. */

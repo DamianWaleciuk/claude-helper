@@ -86,7 +86,7 @@ test('the share of the weekend', () => {
 test('a day and a week are named in the language chosen', () => {
   expect(dayText('2026-01-10', 'en')).toBe('10 Jan')
   // How wide the dash stands is the runtime's own.
-  expect(rangeText('2026-01-05', '2026-01-11', 'en')).toMatch(/^5\s?–\s?11 Jan$/)
+  expect(rangeText('2026-01-05', '2026-01-11', 'en')).toMatch(/^5\s?-\s?11 Jan$/)
   expect(rangeText('2025-12-29', '2026-01-04', 'en')).toContain('Dec')
   expect(rangeText('2026-01-05', '2026-01-11', 'pl')).toContain('sty')
 })
@@ -135,7 +135,7 @@ test('in the apps a chart is one picture: a track for each column, filled where 
 test('the busiest day and hours are told with their shares', () => {
   expect(busiestDayText([1, 0, 3, 0, 0, 0, 0], 'en')).toBe('Wednesday 75%')
   expect(busiestDayText([0, 0, 0, 0, 0, 0, 0], 'en')).toBe(null)
-  expect(busiestHoursText(hoursWith({ 23: 2, 0: 2, 1: 2, 12: 2 }))).toBe('23–2 75%')
+  expect(busiestHoursText(hoursWith({ 23: 2, 0: 2, 1: 2, 12: 2 }))).toBe('23-2 75%')
   expect(busiestHoursText(hoursWith({}))).toBe(null)
 })
 

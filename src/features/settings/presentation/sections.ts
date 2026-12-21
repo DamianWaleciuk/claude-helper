@@ -146,6 +146,16 @@ export const sectionsOf = (settings: Settings, words: Words, { hasModels, isInAp
             target: own(held => ({ isKeeping: !held.isKeeping })),
           }],
         },
+        {
+          title: words.writing,
+          kind: 'many',
+          choices: [{
+            key: 'is-plain-dashes',
+            label: words.plainDashes,
+            isChosen: settings.isPlainDashes,
+            target: own(held => ({ isPlainDashes: !held.isPlainDashes })),
+          }],
+        },
         ...places,
       ],
     },

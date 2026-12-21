@@ -103,6 +103,8 @@ export const ja: Words = {
   spendingNote: 'プラグイン開始後の概算費用に占める割合。再キャッシュ: 期限切れのため、トークンを書き直した回数と量。',
   whenCompacting: '圧縮するとき',
   keeping: '指示と決定を一字一句残す',
+  writing: '書き方',
+  plainDashes: 'Claude は普通のハイフン - だけを書く',
   alerts: '通知',
   limitAlerts: '上限',
   cacheAlert: 'キャッシュの期限切れ',

@@ -246,7 +246,7 @@ test('tokens of every month: one steps back and forth, and what was spared is to
     await ui.press({ key: 'month-before' })
     expect(await ui.find({ type: 'Text', text: /^November 2025$/ })).toBeDefined()
     // Nothing was counted before it.
-    expect((await drawn(ui)).split('–').length).toBeGreaterThan(5)
+    expect((await drawn(ui)).split('"-"').length).toBeGreaterThan(4)
     await ui.press({ key: 'month-after' })
     await ui.press({ key: 'month-after' })
     await ui.unmount()
@@ -810,7 +810,7 @@ test('a turn is counted in its hour, and the busy times are drawn from it', asyn
   const text = await drawn(terminal)
   expect(text).toContain('["Busy times"]')
   expect(text).toContain('["8 weeks"]')
-  expect(text).toContain(`Most: Saturday 100% · ${AT}–${(AT + 3) % 24} 100% · Weekend 100%`)
+  expect(text).toContain(`Most: Saturday 100% · ${AT}-${(AT + 3) % 24} 100% · Weekend 100%`)
   // The weeks begin before the hours do, and the card says from when they are there.
   expect(text).toContain('Hours counted since 10 Jan')
   // In the terminal the columns are cells, with the names of the days under them.
@@ -822,7 +822,7 @@ test('a turn is counted in its hour, and the busy times are drawn from it', asyn
   expect(await drawn(terminal)).not.toContain('["8 weeks"]')
   expect(await drawn(terminal)).toContain('Most: Saturday 100%')
   await terminal.press({ key: 'week-before' })
-  expect(await drawn(terminal)).toContain('Most: –"')
+  expect(await drawn(terminal)).toContain('Most: -"')
   expect(await drawn(terminal)).toContain('Mon Tue Wed Thu Fri Sat Sun')
   await terminal.press({ key: 'week-after' })
   await terminal.press({ key: 'week-after' })
