@@ -81,6 +81,7 @@ export const fr: Words = {
   idleCompaction: 'aussi en veille',
   compactWindow: 'Fenêtre de compactage',
   automatic: 'automatique',
+  recommended: 'recommandé',
   model: 'Modèle',
   permissionMode: 'Autorisations par défaut',
   outputStyle: 'Style de réponse',

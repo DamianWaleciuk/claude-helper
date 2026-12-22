@@ -1,7 +1,7 @@
 {
   "name": "session-helper",
   "displayName": "Session Helper",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A helper for Claude Code: context, session and weekly limits with their resets, token statistics, and less noise for Claude to read, in the terminal, the desktop app and VS Code.",
   "author": {
     "name": "Damian Walęciuk",

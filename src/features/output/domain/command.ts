@@ -29,7 +29,7 @@ const RUNNERS = [
 ]
 const RUNNER = new RegExp(`^(${RUNNERS.join('|')})`)
 /** What may stand before a program: variables, and those that run another. */
-const BEFORE = /^(\w+=\S*\s+|pixi\s+(run|r)\s+((-e|--environment)\s+\S+\s+)*|(sudo|time|npx|pnpx|bunx|fvm|rtk|(pnpm|yarn|npm|bundle|poetry)\s+exec|(poetry|uv|bun)\s+run|timeout\s+\S+)\s+(--?[\w-]+\s+)*|(\.\/)?(vendor|node_modules\/\.)\/?bin\/)/
+const BEFORE = /^(\w+=\S*\s+|pixi\s+(run|r)\s+((-e|--environment)\s+\S+\s+)*|(sudo|time|npx|pnpx|bunx|fvm|rtk|xvfb-run|(pnpm|yarn|npm|bundle|poetry)\s+exec|(poetry|uv|bun)\s+run|timeout\s+\S+)\s+(--?[\w-]+\s+)*|(\.\/)?(vendor|node_modules\/\.)\/?bin\/)/
 
 /** A press of the person's own on the brake: the command ends with it. A comment in Bash and PowerShell alike. */
 export const WHOLE = '# full'

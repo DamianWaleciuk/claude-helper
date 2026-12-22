@@ -81,6 +81,7 @@ export const pl: Words = {
   idleCompaction: 'także podczas bezczynności',
   compactWindow: 'Okno streszczania',
   automatic: 'automatycznie',
+  recommended: 'zalecane',
   model: 'Model',
   permissionMode: 'Domyślne uprawnienia',
   outputStyle: 'Styl odpowiedzi',

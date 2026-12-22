@@ -79,6 +79,7 @@ export const en = {
   idleCompaction: 'also when idle',
   compactWindow: 'Compaction window',
   automatic: 'automatic',
+  recommended: 'recommended',
   model: 'Model',
   permissionMode: 'Default permissions',
   outputStyle: 'Answer style',

@@ -81,6 +81,7 @@ export const ja: Words = {
   idleCompaction: '待機中も圧縮',
   compactWindow: '圧縮ウィンドウ',
   automatic: '自動',
+  recommended: '推奨',
   model: 'モデル',
   permissionMode: '既定の権限',
   outputStyle: '回答スタイル',

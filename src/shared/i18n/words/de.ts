@@ -81,6 +81,7 @@ export const de: Words = {
   idleCompaction: 'auch im Leerlauf',
   compactWindow: 'Verdichtungsfenster',
   automatic: 'automatisch',
+  recommended: 'empfohlen',
   model: 'Modell',
   permissionMode: 'Standardrechte',
   outputStyle: 'Antwortstil',

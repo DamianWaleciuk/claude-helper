@@ -9,7 +9,7 @@ Talk to the owner in Polish; code, comments, commits and the README are in Engli
 - `npm run check`: types, `claude plugin validate`, `claude plugin test`. Run it before every commit to `main`. It needs `.claude-plugin/types/`, which Claude Code writes the first time it loads the plugin.
 - `claude --plugin-dir .`: try it live.
 - `npm run media [-- <scene> [--at <ms>]]`: makes the pictures of the README from the plugin's own code (`scripts/media/`). Run it after a change to how anything looks.
-- `npm run measure`: counts, on this machine, what the figures of `alerts`, `context` and the advice of `stats` rest on (conversations in `~/.claude/projects` and the plugin's store). It prints counts only and sends nothing. Run it again to change one of those figures, and put the result in the README.
+- `npm run measure`: counts, on this machine, what the figures of `alerts`, `context`, the advice of `stats` and the recommended compaction window (`RECOMMENDED_WINDOW` of `settings`) rest on (conversations in `~/.claude/projects` and the plugin's store). It prints counts only and sends nothing. Run it again to change one of those figures, and put the result in the README.
 - `npm run savings`: measures what `output` saves on the public logs of known projects (some 15 minutes, needs `gh`). Put its table in the README after a change to `output`, with the projects that gain nothing too. Make new rules only from `npm run savings -- learn`, which reads other projects: rules made from the measured ones would prove nothing.
 
 ## Architecture: feature first, clean inside

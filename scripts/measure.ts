@@ -1,7 +1,7 @@
 /**
  * Measures the starting figures of the helpers on this machine alone: npm run measure. It reads the owner's own conversations
  * under `~/.claude/projects/` and the plugin's store, sends nothing, and prints counts and names of tools, never a word of a
- * conversation. Three tables: the done alert, the heavy tool, the advice of the week.
+ * conversation. Four tables: the done alert, the heavy tool, the advice of the week, the compaction window.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -20,6 +20,14 @@ const SHARES = [0.3, 0.4, 0.5, 0.6] as const
 const BIG = 50_000
 const CONFIG = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude')
 const SINCE = Date.now() - DAYS * DAY
+/** Auto-compact at these sizes of the context is played again on the conversations. */
+const WINDOWS = [150_000, 200_000, 250_000, 300_000, 400_000] as const
+/** What a token costs beside one of input: read from the cache, written to it for an hour, and of output. */
+const PRICE = { read: 0.1, written: 2, output: 5 } as const
+/** A summary with its thinking, in tokens of output. */
+const SUMMARY = 4_000
+/** A context under this was compacted by hand, or in a test. */
+const COMPACTED_FROM = 150_000
 
 type Block = { type?: string; text?: string; name?: string; id?: string; tool_use_id?: string; content?: unknown; input?: unknown; thinking?: string }
 type Entry = {
@@ -29,8 +37,11 @@ type Entry = {
   isMeta?: boolean
   isSidechain?: boolean
   isCompactSummary?: boolean
-  message?: { content?: string | Block[] }
+  subtype?: string
+  compactMetadata?: { preTokens?: number }
+  message?: { id?: string; content?: string | Block[]; usage?: Usage }
 }
+type Usage = { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
 
 const NOT_A_PERSON = ['<local-command-stdout', '<local-command-stderr', '<task-notification', '<system-reminder', '[Request interrupted']
 
@@ -213,3 +224,77 @@ for (const week of weeks) console.log(`   week to ${week.end}: ${week.advice?.ki
 const byKind = new Map<string, number>()
 for (const { advice } of counted) if (advice) byKind.set(advice.kind, (byKind.get(advice.kind) ?? 0) + 1)
 for (const [kind, n] of byKind) console.log(`   ${kind}: ${n} of ${weeks.length}`)
+
+// 4. The compaction window: what the same conversations would have cost with an earlier auto-compact.
+type Request = { read: number; written: number; input: number; output: number; context: number; isCompacted: boolean }
+const requested: Request[][] = []
+const compacted: { before: number; after: number }[] = []
+for (const { entries } of own) {
+  const seen = new Set<string>()
+  const requests: Request[] = []
+  let before: number | null = null
+  for (const entry of entries) {
+    if (entry.subtype === 'compact_boundary') before = entry.compactMetadata?.preTokens ?? 0
+    const usage = entry.message?.usage
+    const id = entry.message?.id
+    const at = entry.timestamp === undefined ? NaN : Date.parse(entry.timestamp)
+    // One answer is written in several entries, each with the same count.
+    if (entry.type !== 'assistant' || entry.isSidechain || usage === undefined || id === undefined || seen.has(id) || !(at >= SINCE)) continue
+    seen.add(id)
+    const [read, written, input] = [usage.cache_read_input_tokens ?? 0, usage.cache_creation_input_tokens ?? 0, usage.input_tokens ?? 0]
+    const context = read + written + input
+    if (before !== null && before >= COMPACTED_FROM) compacted.push({ before, after: context })
+    requests.push({ read, written, input, output: usage.output_tokens ?? 0, context, isCompacted: before !== null })
+    before = null
+  }
+  if (requests.length > 0) requested.push(requests)
+}
+const mean = (values: number[]): number => values.reduce((a, b) => a + b, 0) / Math.max(1, values.length)
+// A context grows faster right after a compaction, as files are read again.
+const [grewAfter, grewUsually]: [number[], number[]] = [[], []]
+for (const requests of requested)
+  for (let i = 0; i + 10 < requests.length; i += 1) {
+    if (requests.slice(i + 1, i + 11).some(one => one.isCompacted)) continue
+    ;(requests[i]?.isCompacted ? grewAfter : grewUsually).push((requests[i + 10]?.context ?? 0) - (requests[i]?.context ?? 0))
+  }
+const costOf = (one: Pick<Request, 'read' | 'written' | 'input' | 'output'>): number =>
+  one.read * PRICE.read + one.written * PRICE.written + one.input + one.output * PRICE.output
+const actual = requested.flat().reduce((sum, one) => sum + costOf(one), 0)
+const reads = requested.flat().reduce((sum, one) => sum + one.read, 0)
+const overHalf = requested.flat().filter(one => one.context >= 200_000).reduce((sum, one) => sum + one.read, 0)
+const afterwards = Math.round(mean(compacted.map(one => one.after)))
+const readAgain = Math.max(0, Math.round(mean(grewAfter) - mean(grewUsually)))
+const share = (part: number, whole: number): string => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '-')
+console.log(`\n4. Compaction window: ${requested.length} conversations, ${requested.flat().length} requests`)
+console.log(`   read from the cache: ${share(reads * PRICE.read, actual)} of the cost, ${share(overHalf, reads)} of it at a context of 200k or more`)
+console.log(`   compactions of a context over ${COMPACTED_FROM / 1000}k: ${compacted.length}, at a median of ${Math.round(median(compacted.map(one => one.before)) / 1000)}k; the context after one: ${Math.round(afterwards / 1000)}k, and ${Math.round(readAgain / 1000)}k more read again`)
+if (compacted.length === 0) console.log('   no compaction to learn the context after one from: nothing played')
+else {
+  console.log('   auto-compact at | cost | compactions')
+  console.log(`   as it was | 100% | ${requested.flat().filter(one => one.isCompacted).length}`)
+  for (const window of WINDOWS) {
+    let [total, compactions] = [0, 0]
+    for (const requests of requested) {
+      let [played, last, isFresh, isPlayed] = [0, 0, false, false]
+      for (const one of requests) {
+        const grew = one.context - last
+        last = one.context
+        // A compaction that did happen is one in the play only where none was played before it.
+        if (one.isCompacted && !isPlayed) compactions += 1
+        played = grew >= 0 && !one.isCompacted ? played + grew : Math.min(played + Math.max(0, grew), one.context)
+        const less = one.context - played
+        let read = Math.max(0, one.read - less)
+        let written = Math.max(0, one.written - Math.max(0, less - one.read))
+        // What a compaction leaves is written to the cache anew.
+        if (isFresh) [read, written, isFresh] = [0, written + read, false]
+        total += costOf({ read, written, input: one.input, output: one.output })
+        if (played > window) {
+          total += played * PRICE.read + SUMMARY * PRICE.output
+          ;[played, isFresh, isPlayed] = [afterwards + readAgain, true, true]
+          compactions += 1
+        }
+      }
+    }
+    console.log(`   ${String(window / 1000).padStart(4)}k | ${share(total, actual).padStart(4)} of what it was | ${compactions}`)
+  }
+}

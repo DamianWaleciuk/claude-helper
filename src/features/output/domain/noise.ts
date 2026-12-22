@@ -61,9 +61,14 @@ const PROGRESS = [
   // Debian and Ubuntu
   /^(Get|Hit|Ign):\d+ /,
   /^(Selecting previously unselected package|Preparing to unpack|Unpacking|Setting up|Processing triggers for) \S/,
+  /^\(Reading database \.\.\. /,
   // CMake, Ninja, Swift, Yarn
   /^\[\s*\d+%\] (Building|Linking|Built target) /,
   /^\[\d+\/\d+\] \S/,
+  // sbt, scalafmt, Bazel, Prettier
+  /^\[info\] (compiling \d+ |done compiling$|scalafmt: (Checking|Formatting) \d+ )/,
+  /^(\(\d\d:\d\d:\d\d\) )?\[[\d,]+ \/ [\d,]+\] \S/,
+  /^\S+ \d+ms \(unchanged\)$/,
 ]
 /** A command a build runs, told before it runs. Its flags may well name errors; what goes wrong has lines of its own. */
 const ECHOED = [

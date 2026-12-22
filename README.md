@@ -35,7 +35,7 @@ It runs wherever Claude Code does: the terminal, the VS Code extension and the d
 | 🧩 | [**What fills the context**](#-what-fills-the-context) | The parts of the context as shares of the window, the largest single things, and advice on what to drop. |
 | ✂️ | [**Saving tokens**](#-saving-tokens) | Passed tests and progress are left out of what Claude reads from builds, tests and installs. |
 | 🔔 | [**Alerts**](#-alerts) | A limit that runs low or resets, an expired cache, Claude waiting for you or done, a call auto mode could not judge. |
-| 🧷 | [**Compaction**](#-compaction) | Asks for a summary that keeps what you told Claude word for word, the decisions with their reasons, and exact names and figures. |
+| 🧷 | [**Compaction**](#-compaction) | Asks for a summary that keeps what you told Claude word for word, the decisions and what was dropped with their reasons, and exact names and figures. |
 | ➖ | [**Plain dashes**](#-plain-dashes) | Claude writes the plain `-` alone: in answers, code, files and commits, never a long dash. |
 | 📝 | [**A note across a break**](#-a-note-across-a-break) | `/helper handoff` has Claude write down where the work stands, and `/helper resume` brings it into a new conversation. |
 | ⚙️ | [**Settings**](#%EF%B8%8F-settings) | Seven languages, four palettes, what is shown and what you are told. |
@@ -297,28 +297,28 @@ When Claude runs tests, a build or an installation, much of what comes back can 
 2. The plugin takes out the lines it knows: passed tests, and the progress of builds and downloads. Failures, warnings, sums and every line it does not know stay word for word. A command that failed is passed on whole.
 3. Claude is told how many lines are missing, and gets them all by running the command again with `# full` at its end.
 
-It knows the output of Jest, Vitest, Mocha, Node.js, Bun, Deno, pytest, unittest, pip, Cargo, Nextest, Go, Gradle, Maven, .NET, GoogleTest, CTest, CMake, Ninja, Make, `configure`, Meson, Bazel, Flutter, Xcode, ScalaTest, PHPUnit, Composer, Docker and apt, also when Pixi, Turbo or Nx start them. The statistics show how much it has saved you. It is on from the start, and one click in the settings turns it off.
+It knows the output of Jest, Vitest, Mocha, Node.js, Bun, Deno, pytest, unittest, pip, Cargo, Nextest, Go, Gradle, Maven, .NET, GoogleTest, CTest, CMake, Ninja, Make, `configure`, Meson, Bazel, Flutter, Xcode, ScalaTest, sbt, scalafmt, PHPUnit, Composer, Prettier, Docker and apt, also when Pixi, Turbo, Nx or `xvfb-run` start them. The statistics show how much it has saved you. It is on from the start, and one click in the settings turns it off.
 
 **How much it saves**
 
 | Language | Commands | Shortened | Tokens before | Tokens after | Saved |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | **Kotlin** | 28 | 11 | 51,614 | 15,689 | **70%** |
-| **C and C++** | 120 | 68 | 218,368 | 72,221 | **67%** |
+| **C and C++** | 120 | 72 | 218,368 | 64,864 | **70%** |
 | **Rust** | 30 | 19 | 33,730 | 11,896 | **65%** |
-| **Dart and Flutter** | 6 | 2 | 6,489 | 3,770 | **42%** |
-| **Java** | 17 | 10 | 29,670 | 18,452 | **38%** |
-| **Projects that use Pixi** | 34 | 6 | 30,877 | 21,422 | **31%** |
-| **TypeScript** | 19 | 2 | 15,027 | 11,044 | **27%** |
-| **Go** | 4 | 1 | 2,797 | 2,115 | **24%** |
-| **JavaScript** | 27 | 1 | 22,306 | 17,679 | **21%** |
+| **Dart and Flutter** | 6 | 2 | 6,489 | 3,155 | **51%** |
+| **Java** | 17 | 10 | 29,670 | 18,144 | **39%** |
+| **Projects that use Pixi** | 34 | 6 | 30,877 | 21,268 | **31%** |
+| **Go** | 4 | 1 | 2,797 | 1,961 | **30%** |
+| **TypeScript** | 20 | 2 | 16,943 | 12,807 | **24%** |
+| **JavaScript** | 27 | 1 | 22,306 | 17,525 | **21%** |
 | **Python** | 14 | 4 | 8,589 | 6,777 | **21%** |
-| **PHP** | 17 | 7 | 33,940 | 26,844 | **21%** |
+| **PHP** | 17 | 7 | 33,940 | 26,691 | **21%** |
+| **Scala** | 24 | 4 | 19,770 | 17,349 | **12%** |
 | **C#** | 4 | 2 | 7,704 | 7,095 | **8%** |
-| **Scala** | 24 | 1 | 19,770 | 19,450 | **2%** |
 | Ruby, Elixir, Swift | 13 | 0 | 15,764 | 15,764 | 0% |
 
-The figures come from the public build logs of 58 well-known projects on GitHub, read on 20 December 2026: what Claude would read of each test, build and installation, with and without the plugin, at about 4 characters a token. They are about the output of these commands, not about your whole usage. `npm run savings` measures them again.
+The figures come from the public build logs of 58 well-known projects on GitHub, read on 20 December 2026: what Claude would read of each test, build and installation, with and without the plugin, at about 4 characters a token. Over all of them it is 52%. They are about the output of these commands, not about your whole usage: where Claude mostly reads files and seldom builds, as on the machine this is written on, such output is a small part of what commands print. `npm run savings` measures them again.
 
 ## 🔔 Alerts
 
@@ -337,9 +337,11 @@ The settings turn off the first two together, and each of the others on its own.
 
 ## 🧷 Compaction
 
-When Claude Code compacts the conversation, by itself or on `/compact`, Session Helper asks for a summary that keeps word for word what you told Claude to do and not to do, the decisions with their reasons, and exact names and figures. It only adds this request: the summary is still made by Claude Code. What you write after `/compact` yourself is followed alone, and one click in the settings turns it off.
+When Claude Code compacts the conversation, by itself or on `/compact`, Session Helper asks for a summary that keeps word for word what you told Claude to do and not to do, the decisions with their reasons, what was tried and dropped and why, and exact names and figures. It only adds this request: the summary is still made by Claude Code. What you write after `/compact` yourself is followed alone, and one click in the settings turns it off.
 
 **What it changes.** Most summaries are good without it. Now and then one shortens a long list of decisions to a few examples, and the rest is gone. In a test with a made-up conversation of 80 decisions, compacted twice, that happened in 1 of 8 tries without the request and in none of 8 with it. This is a small test, with Claude Haiku only, so take it as a sign and not as proof. The summaries were about 1,300 tokens longer.
+
+**What was dropped.** Without the reason an approach was dropped for, Claude may come back to it after a compaction. Here the summary of Claude Code does well alone: in a made-up debugging conversation with 14 approaches tried and dropped, compacted twice, every approach was kept with its reason in 12 of 12 tries with the request and in 12 of 12 without, 8 of each with the reason only in one line of a log. So the request is a safeguard for the long lists above, not for this. Claude Haiku only, measured on 22 December 2026.
 
 ## ➖ Plain dashes
 
@@ -391,6 +393,19 @@ The two rows about Claude working without you are not in the terminal, which tel
 
 > [!NOTE]
 > The **Claude Code** group changes Claude Code for good, as `/config` and `/autocompact` do. The compaction window is a share of your model's context, which can be 200k or 1M tokens depending on the model and, for some, on your plan. Claude Code takes no less than 100k tokens and keeps the window for each model separately. Settings that are locked in your Claude Code are not listed.
+
+**Why 300k is recommended.** Among the sizes of the compaction window, 300k is marked as recommended where the model has a context that large. It is only marked: the plugin sets nothing unasked, and the window changes on your press alone. The reason is what a long conversation costs: its whole context is read from the cache again on every request. On this machine, over 30 days (336 conversations, 26,941 requests, agents and `claude -p` left out, read on 22 December 2026), reading from the cache was 66% of the estimated cost, and 66% of that at a context of 200k or more. The same conversations were played again with an earlier auto-compact, counting each summary and the context written anew after it, which is 88k on average here and grows by 11k more as files are read again:
+
+| Auto-compact at | Cost | Compactions |
+| --- | ---: | ---: |
+| As it was (a median of 367k) | 100% | 70 |
+| 400k | 96% | 96 |
+| **300k** | **89%** | **138** |
+| 250k | 86% | 201 |
+| 200k | 85% | 342 |
+| 150k | 89% | 762 |
+
+At 300k the cost is 11% lower for twice the compactions. Under it they multiply for little more, and at 150k they cost what they save. Each compaction also loses some detail, which no count here shows, so the smaller window is not the better one. These are one person's conversations, at list prices (a token read from the cache costs a tenth of one of input, one written for an hour twice, one of output five times), so yours may differ: `npm run measure` plays your own.
 
 ## 💬 Commands
 

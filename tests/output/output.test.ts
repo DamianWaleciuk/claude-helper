@@ -14,7 +14,7 @@ test('only commands that build, test or install are trimmed, in any language', (
     'docker build -t app .', 'make check', 'cd app; $env:CI = 1; npm test', 'swift test',
     'npx tsc --noEmit', 'pnpm -r test', 'npx turbo run build', 'pixi run test', 'pixi run -e dev pytest -v', 'pixi install', 'make', 'make -j 8', 'make -j$(nproc) all',
     './configure && make && make check', 'cmake -B build && cmake --build build -j4', 'ctest --output-on-failure', 'bazel test //...', 'sudo apt-get install -y cmake',
-    'dotnet build -c Release 2>&1 | tail -5', 'sbt test', 'cargo nextest run',
+    'dotnet build -c Release 2>&1 | tail -5', 'sbt test', 'cargo nextest run', 'xvfb-run --auto-servernum npm run test:unit -- --maxWorkers=50%', 'xvfb-run -a npm test',
   ]) expect([command, isRunner(command)]).toEqual([command, true])
   for (const command of [
     'cat test.log', 'git diff', 'git log --oneline', 'cat CHECKLIST.md; npm test', 'npm test && cat report.txt', 'grep -r "npm test" .', 'echo "cargo test"',
@@ -54,6 +54,11 @@ const TOOLS: readonly [name: string, noise: (n: number) => string, rest: string]
   ['ScalaTest', n => `[info] - adds ${n}`, '[info] - sums *** FAILED ***\n[info] Tests: succeeded 20, failed 1'],
   ['Xcode', n => `SwiftCompile normal arm64 /src/Cart${n}.swift (in target 'Cart')`, "/src/Cart.swift:3:5: error: cannot find 'x' in scope\n** BUILD FAILED **"],
   ['apt', n => `Get:${n} http://archive.ubuntu.com/ubuntu noble/main amd64 lib${n}`, 'E: Unable to locate package nothing'],
+  ['apt, reading its database', n => `(Reading database ... ${n}%`, 'E: Unable to locate package nothing'],
+  ['sbt', n => `[info] compiling ${n} Scala sources to /src/target/scala-3.3.9/classes ...`, '[error] /src/Cart.scala:3:5: not found: value x\n[error] (Compile / compileIncremental) Compilation failed'],
+  ['scalafmt', n => `[info] scalafmt: Checking ${n} Scala sources (/src/cart${n})...`, '[warn] /src/Cart.scala isn\'t formatted properly!'],
+  ['Bazel', n => `(22:42:0${n % 9}) [${n} / 263] Compiling src/cart${n}.cc; 0s remote-cache ... (14 actions, 0 running)`, 'ERROR: /src/BUILD:3:8: Compiling src/cart.cc failed: (Exit 1)\nFAILED: Build did NOT complete successfully'],
+  ['Prettier', n => `\x1b[90msrc/cart${n}.ts\x1b[39m ${n}ms (unchanged)`, 'src/sum.ts 12ms\n[warn] src/bad.ts'],
   ['Docker', n => `#8 sha256:ab${n} 1.2MB / 3MB 0.2s`, '#9 [4/5] RUN npm ci\n#9 ERROR: process did not complete'],
 ]
 

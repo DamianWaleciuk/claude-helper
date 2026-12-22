@@ -1,6 +1,6 @@
 import type { Words } from '../../../shared/i18n'
 import { shareOfTokens } from '../../../shared/i18n/tokens'
-import { compactWindows, LISTS, SWITCHES } from '../domain/claude'
+import { compactWindows, LISTS, RECOMMENDED_WINDOW, SWITCHES } from '../domain/claude'
 import type { ClaudeSettings, ListKey, SwitchKey } from '../domain/claude'
 import type { Choice, Row, Section } from './sections'
 
@@ -33,7 +33,7 @@ export const claudeSection = ({ rows, compactWindow }: ClaudeSettings, { window,
   })
   const size = (tokens: number | null): Choice => ({
     key: `claude-window-${tokens ?? 'auto'}`,
-    label: tokens === null ? words.automatic : shareOfTokens(tokens, window),
+    label: tokens === null ? words.automatic : `${shareOfTokens(tokens, window)}${tokens === RECOMMENDED_WINDOW ? ` · ${words.recommended}` : ''}`,
     isChosen: compactWindow === tokens,
     target: { of: 'window', tokens },
   })

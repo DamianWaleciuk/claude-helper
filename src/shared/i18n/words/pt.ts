@@ -81,6 +81,7 @@ export const pt: Words = {
   idleCompaction: 'também em repouso',
   compactWindow: 'Janela de compactação',
   automatic: 'automático',
+  recommended: 'recomendado',
   model: 'Modelo',
   permissionMode: 'Permissões padrão',
   outputStyle: 'Estilo de resposta',

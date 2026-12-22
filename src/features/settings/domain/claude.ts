@@ -12,6 +12,11 @@ export const CLAUDE_KEYS: readonly string[] = [...SWITCHES, ...LISTS]
 
 /** Claude Code takes no smaller one. */
 const SMALLEST_WINDOW = 100_000
+/**
+ * The window that cost least on the conversations it was tried on, with few more compactions: see "Why 300k" in the README.
+ * Marked among the choices, never set unasked.
+ */
+export const RECOMMENDED_WINDOW = 300_000
 const TENTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 /**
